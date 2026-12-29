@@ -1,13 +1,15 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -19,7 +21,6 @@ import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.databinding.LayoutEmptyRouteBinding
 import io.nekohasekai.sagernet.databinding.LayoutRouteItemBinding
 import io.nekohasekai.sagernet.ktx.*
-import io.nekohasekai.sagernet.widget.ListListener
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 
 class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItemClickListener {
@@ -34,9 +35,9 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
         activity = requireActivity() as MainActivity
 
-        ViewCompat.setOnApplyWindowInsetsListener(view, ListListener)
-        toolbar.setTitle(R.string.menu_route)
+        toolbar.setTitle(R.string.a_route_title)
         toolbar.inflateMenu(R.menu.add_route_menu)
+        toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.a_more)
         toolbar.setOnMenuItemClickListener(this)
 
         ruleListView = view.findViewById(R.id.route_list)
@@ -277,27 +278,25 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             val profileType = binding.profileType
             val routeOutbound = binding.routeOutbound
             val editButton = binding.edit
-            val shareLayout = binding.share
             val enableSwitch = binding.enable
 
             fun bind(ruleEntity: RuleEntity) {
                 rule = ruleEntity
                 profileName.text = rule.displayName()
                 profileType.text = rule.mkSummary()
+                profileType.isVisible = profileType.text.isNotEmpty()
                 routeOutbound.text = rule.displayOutbound()
-
-                // 根据路由类型设置文字颜色
                 val colorRes = when (rule.outbound) {
-                    -2L -> R.color.color_route_block   // 屏蔽：红色
-                    -1L -> R.color.color_route_direct  // 直连：绿色
-                    0L -> R.color.color_route_proxy    // 代理：蓝色
-                    else -> R.color.color_route_config // 配置：紫色
+                    -2L -> R.color.a_bad
+                    -1L -> R.color.a_good
+                    0L -> R.color.a_accent
+                    else -> R.color.a_section_profile
                 }
-                routeOutbound.setTextColor(ContextCompat.getColor(itemView.context, colorRes))
-
-                itemView.setOnClickListener(null)
-                itemView.isClickable = false
-                itemView.isFocusable = false
+                val color = ContextCompat.getColor(itemView.context, colorRes)
+                routeOutbound.setTextColor(color)
+                routeOutbound.backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 24))
+                editButton.contentDescription = "${getString(R.string.edit)} · ${profileName.text}"
+                enableSwitch.contentDescription = profileName.text
                 enableSwitch.setOnCheckedChangeListener(null)
                 enableSwitch.isChecked = rule.enabled
                 enableSwitch.setOnCheckedChangeListener { _, isChecked ->

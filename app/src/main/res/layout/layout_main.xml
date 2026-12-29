@@ -5,6 +5,7 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/a_surface"
     app:statusBarBackground="@android:color/transparent"
     tools:openDrawer="start">
 
@@ -12,60 +13,15 @@
         android:id="@+id/coordinator"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipChildren="false">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:background="@color/a_surface">
 
         <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:id="@+id/fragment_holder"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_marginBottom="0dp" />
-
-        <!-- We double trackThickness as half of it will be invisible -->
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/fabProgress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:max="1"
-            android:visibility="invisible"
-            app:indicatorColor="?primaryOrTextSecondary"
-            app:layout_anchor="@+id/fab"
-            app:layout_anchorGravity="center"
-            app:layout_behavior="io.nekohasekai.sagernet.widget.FabProgressBehavior"
-            app:trackCornerRadius="@dimen/mtrl_progress_track_thickness"
-            app:trackThickness="8dp" />
-
-        <LinearLayout
-            android:orientation="vertical"
-            android:id="@+id/vpn_control_strip"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_gravity="bottom"
-            android:layout_marginBottom="96dp"
-            android:paddingStart="@dimen/lab_content_inset"
-            android:paddingEnd="88dp"
-            android:gravity="center_vertical"
-            android:background="#EEF1F5FA">
-            <TextView android:id="@+id/vpn_node_name" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
-                android:text="未选择节点" android:textColor="#303746" android:textSize="14sp" />
-            <TextView android:id="@+id/vpn_metrics" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
-                android:text="未连接 · 待测 ↑ — ↓ —" android:textColor="#626A7B" android:textSize="12sp" />
-        </LinearLayout>
-
-        <io.nekohasekai.sagernet.widget.ServiceButton
-            android:id="@+id/fab"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:elevation="6dp"
-            android:nextFocusDown="@+id/stats"
-            app:backgroundTint="?colorPrimary"
-            android:layout_gravity="bottom|end"
-                        android:layout_marginBottom="100dp"
-            android:layout_marginEnd="20dp"
-            app:fabCustomSize="48dp"
-            app:pressedTranslationZ="6dp"
-            app:srcCompat="@drawable/ic_service_idle" />
 
         <io.nekohasekai.sagernet.widget.StatsBar
             android:id="@+id/stats"
@@ -74,7 +30,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:nextFocusUp="@+id/fab"
             app:backgroundTint="?colorPrimary"
             app:contentInsetStart="0dp"
             app:hideOnScroll="true">
@@ -123,64 +78,148 @@
 
         </io.nekohasekai.sagernet.widget.StatsBar>
 
-        <androidx.cardview.widget.CardView
-                    android:id="@+id/navigation_capsule"
-                    android:clipToOutline="true"
-                    app:cardUseCompatPadding="false"
-                    app:cardPreventCornerOverlap="false"
-                    android:layout_width="274dp"
-            android:layout_height="64dp"
+        <View
+            android:id="@+id/nav_fade"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/main_list_padding_bottom"
+            android:layout_gravity="bottom"
+            android:background="@drawable/a_nav_fade"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:id="@+id/navigation_capsule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="24dp"
-            android:elevation="10dp"
-            app:cardBackgroundColor="#DDF5F7FC"
-            app:cardCornerRadius="32dp">
-            <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="8dp"
+            android:clipChildren="false"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/vpn_panel"
+                android:layout_width="match_parent"
+                android:layout_height="66dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/a_glass_panel"
+                android:clipToOutline="true"
+                android:elevation="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingEnd="12dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:id="@+id/vpn_control_strip"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="6dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical">
+                        <View
+                            android:id="@+id/vpn_dot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/a_nav_dot" />
+                        <TextView
+                            android:id="@+id/vpn_node_name"
+                            android:includeFontPadding="false"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/a_ink"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/vpn_metrics"
+                        android:includeFontPadding="false"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="2"
+                        android:textColor="@color/a_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="48dp"
+                    android:layout_height="48dp">
+                    <io.nekohasekai.sagernet.widget.ServiceButton
+                        android:id="@+id/fab"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        app:backgroundTint="@color/a_power_off"
+                        app:elevation="1dp"
+                        app:fabCustomSize="48dp"
+                        app:pressedTranslationZ="1dp"
+                        app:srcCompat="@drawable/a_power" />
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:id="@+id/fabProgress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:elevation="4dp"
+                        android:indeterminate="true"
+                        android:visibility="gone"
+                        app:indicatorColor="@color/a_accent"
+                        app:indicatorSize="22dp"
+                        app:trackThickness="2dp" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <io.nekohasekai.sagernet.widget.GlassNavigationBar
                 android:id="@+id/bottom_navigation"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@android:color/transparent"
-                android:elevation="0dp"
-                app:itemIconTint="@color/navigation_icon"
-                app:itemTextColor="@color/navigation_icon"
-                app:labelVisibilityMode="labeled"
-                app:menu="@menu/main_bottom_menu" />
-        </androidx.cardview.widget.CardView>
-
+                android:layout_height="66dp"
+                android:background="@drawable/a_nav_capsule"
+                android:clipToOutline="true"
+                android:elevation="6dp"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp" />
+        </LinearLayout>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
         style="@style/Widget.Design.NavigationView"
-        app:insetForeground="@android:color/transparent"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:background="@drawable/a_nav_drawer"
+        android:maxWidth="360dp"
+        app:headerLayout="@layout/a_nav_header"
+        app:insetForeground="@android:color/transparent"
+        app:itemHorizontalPadding="28dp"
+        app:itemIconPadding="18dp"
+        app:itemIconSize="22dp"
         app:itemIconTint="@color/navigation_icon"
         app:itemShapeAppearance="@style/ShapeAppearance.SagerNet.NavItem"
         app:itemShapeFillColor="@color/nav_item_fill"
-        app:itemShapeInsetStart="8dp"
-        app:itemShapeInsetEnd="8dp"
-        app:itemShapeInsetTop="3dp"
-        app:itemShapeInsetBottom="3dp"
+        app:itemShapeInsetStart="12dp"
+        app:itemShapeInsetEnd="12dp"
+        app:itemShapeInsetTop="2dp"
+        app:itemShapeInsetBottom="2dp"
         app:itemTextColor="@color/navigation_icon"
+        app:itemVerticalPadding="14dp"
         app:menu="@menu/main_drawer_menu" />
-
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/nav_view_black"
-        style="@style/Widget.Design.NavigationView"
-        app:insetForeground="@android:color/transparent"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        app:itemIconTint="@color/navigation_icon"
-        app:itemShapeAppearance="@style/ShapeAppearance.SagerNet.NavItem"
-        app:itemShapeFillColor="@color/navigation_item"
-        app:itemShapeInsetStart="8dp"
-        app:itemShapeInsetEnd="8dp"
-        app:itemShapeInsetTop="3dp"
-        app:itemShapeInsetBottom="3dp"
-        app:itemTextColor="@color/navigation_icon"
-        app:menu="@menu/main_drawer_menu" />
-
 </androidx.drawerlayout.widget.DrawerLayout>

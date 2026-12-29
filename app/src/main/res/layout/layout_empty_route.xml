@@ -1,23 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp">
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/a_section_docs"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="66dp"
+    android:orientation="horizontal"
+    android:padding="13dp">
 
-    <LinearLayout
-        android:layout_width="wrap_content"
+    <androidx.appcompat.widget.AppCompatImageView
+        android:layout_width="19dp"
+        android:layout_height="19dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/a_nav_file"
+        app:tint="?attr/colorPrimary" />
+
+    <TextView
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:layout_weight="1"
+        android:layout_marginStart="9dp"
+        android:layout_marginEnd="9dp"
+        android:lineSpacingExtra="2dp"
+        android:text="@string/route_warn"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="13sp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="?android:attr/textAppearanceSmall"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textStyle="bold"
-            android:text="@string/route_warn"/>
-    </LinearLayout>
-
-</com.google.android.material.card.MaterialCardView>
+    <androidx.appcompat.widget.AppCompatImageView
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_navigation_chevron"
+        app:tint="?attr/colorPrimary" />
+</LinearLayout>

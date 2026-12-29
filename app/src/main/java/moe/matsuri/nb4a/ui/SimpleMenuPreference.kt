@@ -23,6 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Spinner
+import androidx.core.graphics.ColorUtils
 import androidx.preference.DropDownPreference
 import androidx.preference.PreferenceViewHolder
 import io.nekohasekai.sagernet.R
@@ -70,7 +71,7 @@ open class SimpleMenuPreference
         var currentPosition = -1
 
         private val radius = 12f * context.resources.displayMetrics.density
-        private val selectedColor = context.getColorAttr(R.attr.colorMaterial100)
+        private val selectedColor = ColorUtils.setAlphaComponent(context.getColorAttr(R.attr.colorPrimary), 36)
 
         private val topDrawable = GradientDrawable().apply {
             setColor(selectedColor)

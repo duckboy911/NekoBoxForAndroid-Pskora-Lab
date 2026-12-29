@@ -1,175 +1,105 @@
-<?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/a_pref_backup_scroll"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:paddingStart="@dimen/lab_content_inset"
+    android:paddingEnd="@dimen/lab_content_inset"
+    android:paddingBottom="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- 本地备份部分 -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            android:clickable="true"
-            android:focusable="true">
+        <TextView
+            style="@style/a_pref_section"
+            android:text="@string/backup_local" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+        <LinearLayout style="@style/a_pref_group">
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/backup_configurations"
+                style="@style/a_pref_switch_row"
+                android:checked="true"
+                android:text="@string/backup_groups_and_configurations" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+            <View style="@style/a_pref_divider" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/backup_local"
-                        android:textAppearance="?attr/textAppearanceHeadline6" />
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/backup_rules"
+                style="@style/a_pref_switch_row"
+                android:checked="true"
+                android:text="@string/backup_rules" />
 
-                    <CheckBox
-                        android:id="@+id/backup_configurations"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:checked="true"
-                        android:text="@string/backup_groups_and_configurations" />
+            <View style="@style/a_pref_divider" />
 
-                    <CheckBox
-                        android:id="@+id/backup_rules"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="@string/backup_rules" />
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/backup_settings"
+                style="@style/a_pref_switch_row"
+                android:checked="true"
+                android:text="@string/backup_settings" />
+        </LinearLayout>
 
-                    <CheckBox
-                        android:id="@+id/backup_settings"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="@string/backup_settings" />
+        <TextView
+            style="@style/a_pref_summary"
+            android:layout_marginStart="5dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="5dp"
+            android:layout_marginBottom="14dp"
+            android:text="@string/backup_summary" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/backup_summary"
-                        android:textAppearance="?attr/textAppearanceBody2"
-                        android:textColor="?android:attr/textColorSecondary" />
+        <LinearLayout style="@style/a_pref_group">
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/action_share"
+                style="@style/a_pref_action"
+                android:text="@string/share"
+                app:drawableStartCompat="@drawable/ic_social_share" />
 
-                </LinearLayout>
+            <View style="@style/a_pref_divider" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="20dp"
-                    android:layout_marginVertical="8dp"
-                    android:orientation="vertical">
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/action_export"
+                style="@style/a_pref_action"
+                android:text="@string/action_export_file"
+                app:drawableStartCompat="@drawable/ic_baseline_download_24" />
 
-                    <!-- 本地备份部分的按钮 -->
-                    <Button
-                        android:id="@+id/action_share"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:cornerRadius="24dp"
-                        android:text="@string/share"
-                        android:textColor="?whiteOrTextPrimary" />
+            <View style="@style/a_pref_divider" />
 
-                    <Button
-                        android:id="@+id/action_export"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:cornerRadius="24dp"
-                        android:text="@string/action_export_file"
-                        android:textColor="?whiteOrTextPrimary" />
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/action_import_file"
+                style="@style/a_pref_action"
+                android:text="@string/action_import_file"
+                app:drawableStartCompat="@drawable/ic_baseline_upload_24" />
+        </LinearLayout>
 
-                    <Button
-                        android:id="@+id/action_import_file"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:cornerRadius="24dp"
-                        android:text="@string/action_import_file"
-                        android:textColor="?whiteOrTextPrimary" />
+        <TextView
+            style="@style/a_pref_section"
+            android:text="@string/backup_webdav" />
 
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        <LinearLayout style="@style/a_pref_group">
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/webdav_settings"
+                style="@style/a_pref_action"
+                android:text="@string/webdav_settings"
+                app:drawableStartCompat="@drawable/ic_action_settings"
+                app:drawableEndCompat="@drawable/ic_navigation_chevron" />
 
-        <!-- WebDAV 备份部分 -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            android:clickable="true"
-            android:focusable="true">
+            <View style="@style/a_pref_divider" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/backup_to_webdav"
+                style="@style/a_pref_action"
+                android:text="@string/backup_to_webdav"
+                app:drawableStartCompat="@drawable/ic_file_cloud_queue" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+            <View style="@style/a_pref_divider" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/backup_webdav"
-                        android:textAppearance="?attr/textAppearanceHeadline6" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="20dp"
-                    android:layout_marginVertical="8dp"
-                    android:orientation="vertical">
-
-                    <!-- WebDAV 备份部分的按钮 -->
-                    <Button
-                        android:id="@+id/webdav_settings"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:cornerRadius="24dp"
-                        android:text="@string/webdav_settings"
-                        android:textColor="?whiteOrTextPrimary" />
-
-                    <Button
-                        android:id="@+id/backup_to_webdav"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:cornerRadius="24dp"
-                        android:text="@string/backup_to_webdav"
-                        android:textColor="?whiteOrTextPrimary" />
-
-                    <Button
-                        android:id="@+id/restore_from_webdav"
-                        style="@style/Widget.SagerNet.Button"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:cornerRadius="24dp"
-                        android:text="@string/restore_from_webdav"
-                        android:textColor="?whiteOrTextPrimary" />
-
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/restore_from_webdav"
+                style="@style/a_pref_action"
+                android:text="@string/restore_from_webdav"
+                app:drawableStartCompat="@drawable/ic_baseline_download_24" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

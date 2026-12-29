@@ -17,6 +17,7 @@ import io.nekohasekai.sagernet.bg.proto.ProxyInstance
 import io.nekohasekai.sagernet.bg.proto.activeTunNetBeans
 import io.nekohasekai.sagernet.bg.proto.selectorSwitchRequiresRestart
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.plugin.PluginManager
@@ -159,6 +160,26 @@ class BaseService {
             } catch (e: Exception) {
                 error(Protocols.genFriendlyMsg(e.readableMessage))
             }
+        }
+
+        override fun checkExitIp(profileId: Long, requestId: Long): ByteArray? {
+            val active = data ?: return null
+            val proxy = active.proxy ?: return null
+            if (!active.state.connected || profileId != DataStore.currentProfile || !proxy.isInitialized()) return null
+            val tag = proxy.config.profileTagMap[profileId]?.takeIf { it.isNotBlank() } ?: return null
+            val chain = proxy.config.trafficMap[tag] ?: return null
+            if (chain.isEmpty() || chain.any { it.type == ProxyEntity.TYPE_CONFIG }) return null
+            return try {
+                proxy.box.checkExitIP(tag, requestId)?.takeIf {
+                    active.state.connected && active.proxy === proxy && DataStore.currentProfile == profileId
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        override fun cancelExitIp(requestId: Long) {
+            data?.proxy?.takeIf { it.isInitialized() }?.box?.cancelExitIP(requestId)
         }
 
         fun stateChanged(s: State, msg: String?) = launch {

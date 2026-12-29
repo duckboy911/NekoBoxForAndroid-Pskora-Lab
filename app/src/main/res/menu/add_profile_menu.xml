@@ -3,15 +3,16 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_search"
-        android:title="@android:string/search_go"
+        android:title="@string/a_search_profiles"
+        android:icon="@drawable/a_search"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
-        app:showAsAction="always" />
+        app:showAsAction="always|collapseActionView" />
 
     <item
         android:id="@+id/action_add"
-        android:icon="@drawable/ic_action_note_add"
+        android:icon="@drawable/a_plus"
         android:title="@string/add_profile"
-        app:showAsAction="ifRoom">
+        app:showAsAction="always">
         <menu>
             <item
                 android:id="@+id/action_scan_qr_code"
@@ -94,8 +95,8 @@
 
     <item
         android:id="@+id/action_misc"
-        android:icon="@drawable/ic_baseline_more_vert_24"
-        android:title=""
+        android:icon="@drawable/a_more"
+        android:title="@string/a_more_options"
         app:showAsAction="always">
         <menu>
             <item

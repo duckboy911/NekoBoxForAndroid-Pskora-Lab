@@ -6,14 +6,11 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.kotlin.dsl.getByName
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmOptions
-import java.util.Base64
 import java.util.Properties
-import kotlin.system.exitProcess
 
 private val Project.android get() = extensions.getByName<ApplicationExtension>("android")
 
 private lateinit var metadata: Properties
-private lateinit var localProperties: Properties
 
 fun Project.requireMetadata(): Properties {
     if (!::metadata.isInitialized) {
@@ -22,21 +19,6 @@ fun Project.requireMetadata(): Properties {
         }
     }
     return metadata
-}
-
-fun Project.requireLocalProperties(): Properties {
-    if (!::localProperties.isInitialized) {
-        localProperties = Properties()
-
-        val base64 = System.getenv("LOCAL_PROPERTIES")
-        if (!base64.isNullOrBlank()) {
-
-            localProperties.load(Base64.getDecoder().decode(base64).inputStream())
-        } else if (project.rootProject.file("local.properties").exists()) {
-            localProperties.load(rootProject.file("local.properties").inputStream())
-        }
-    }
-    return localProperties
 }
 
 fun Project.setupCommon() {
@@ -111,35 +93,6 @@ fun Project.setupCommon() {
     }
 }
 
-fun Project.setupAppCommon() {
-    setupCommon()
-
-    val lp = requireLocalProperties()
-    val keystorePwd = lp.getProperty("KEYSTORE_PASS") ?: System.getenv("KEYSTORE_PASS")
-    val alias = lp.getProperty("ALIAS_NAME") ?: System.getenv("ALIAS_NAME")
-    val pwd = lp.getProperty("ALIAS_PASS") ?: System.getenv("ALIAS_PASS")
-
-    android.apply {
-        if (keystorePwd != null) {
-            signingConfigs {
-                create("release") {
-                    storeFile = rootProject.file("release.keystore")
-                    storePassword = keystorePwd
-                    keyAlias = alias
-                    keyPassword = pwd
-                }
-            }
-        }
-        buildTypes {
-            val key = signingConfigs.findByName("release")
-            if (key != null) {
-                getByName("release").signingConfig = key
-                getByName("debug").signingConfig = key
-            }
-        }
-    }
-}
-
 fun Project.setupApp() {
     val pkgName = requireMetadata().getProperty("PACKAGE_NAME")
     val verName = requireMetadata().getProperty("VERSION_NAME")
@@ -152,7 +105,7 @@ fun Project.setupApp() {
             buildConfigField("String", "PRE_VERSION_NAME", "\"\"")
         }
     }
-    setupAppCommon()
+    setupCommon()
 
     android.apply {
         this as AbstractAppExtension
@@ -194,10 +147,10 @@ fun Project.setupApp() {
                 outputFileName = if (isPreview) {
                     outputFileName.replace(
                         project.name,
-                        "NekoBoxYF-" + requireMetadata().getProperty("PRE_VERSION_NAME")
+                        "NekoBoxYF-A-" + requireMetadata().getProperty("PRE_VERSION_NAME")
                     ).replace("-preview", "")
                 } else {
-                    outputFileName.replace(project.name, "NekoBoxYF-$versionName")
+                    outputFileName.replace(project.name, "NekoBoxYF-A-$versionName")
                         .replace("-release", "")
                         .replace("-oss", "")
                 }

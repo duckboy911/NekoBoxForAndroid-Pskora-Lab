@@ -36,7 +36,12 @@ class SessionTrafficUiContractTest {
         assertTrue(fragment.contains("targetProfileId: Long"))
         assertTrue(fragment.contains("txTotal: Long"))
         assertTrue(fragment.contains("rxTotal: Long"))
-        assertTrue(fragment.contains("本次累计"))
+        assertTrue(projectFile("src/main/res/values-zh-rCN/a_home.xml").contains("本次累计"))
+        assertTrue(layout.contains("@string/a_session"))
+        assertTrue(layout.contains("@+id/dashboard_session_upload"))
+        assertTrue(layout.contains("@+id/dashboard_session_download"))
+        assertTrue(fragment.contains("dashboardSessionUpload.update(size(txTotal))"))
+        assertTrue(fragment.contains("dashboardSessionDownload.update(size(rxTotal))"))
         assertTrue(activity.contains("stats.txTotal"))
         assertTrue(activity.contains("stats.rxTotal"))
     }

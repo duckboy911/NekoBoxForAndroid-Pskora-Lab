@@ -6,6 +6,7 @@ import android.text.InputType
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.ViewCompat
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -15,6 +16,7 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ktx.snackbar
+import io.nekohasekai.sagernet.widget.ListListener
 import kotlinx.coroutines.launch
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
@@ -34,6 +36,7 @@ class WebDAVSettingsActivity : ThemedActivity() {
         super.onCreate(savedInstanceState)
         
         setContentView(R.layout.layout_webdav_settings)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settings), ListListener)
         toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
         supportActionBar?.apply {
@@ -42,9 +45,11 @@ class WebDAVSettingsActivity : ThemedActivity() {
             setHomeAsUpIndicator(R.drawable.ic_navigation_close)
         }
         
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.settings, WebDAVSettingsFragment())
-            .commit()
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.settings, WebDAVSettingsFragment())
+                .commit()
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -52,7 +57,7 @@ class WebDAVSettingsActivity : ThemedActivity() {
         return true
     }
 
-    class WebDAVSettingsFragment : PreferenceFragmentCompat(), PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
+    class WebDAVSettingsFragment : CardPreferenceFragment(), PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
         private var lastClickTime = 0L
         private val DEBOUNCE_TIME = 1000L  // 1秒内不允许重复点击
         private var isFragmentAlive = true

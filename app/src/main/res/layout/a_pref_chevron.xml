@@ -1,0 +1,6 @@
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="18dp"
+    android:layout_height="18dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/ic_navigation_chevron"
+    android:tint="@color/a_pref_summary" />

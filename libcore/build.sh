@@ -16,6 +16,7 @@ fi
 
 export GOBIND=gobind-matsuri
 GO_BIN="${GO_BIN:-go}"
+"$GO_BIN" test -tags='with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api' -run '^TestExitIP' . || exit 1
 "$GO_BIN" test ./protocol/oppa || exit 1
 "$GO_BIN" test ./tunnetcontrol || exit 1
 "$GO_BIN" test github.com/sagernet/sing-box/protocol/trojan || exit 1

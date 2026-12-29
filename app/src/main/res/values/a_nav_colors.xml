@@ -1,0 +1,7 @@
+<resources>
+    <color name="a_nav_scrim">#52121A29</color>
+    <color name="a_nav_lens">#1025384E</color>
+    <color name="a_nav_lift">#B8FFFFFF</color>
+    <color name="a_nav_label">#353D4A</color>
+    <color name="a_nav_fade_edge">#00F3F4F7</color>
+</resources>

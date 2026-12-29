@@ -71,8 +71,10 @@ type BoxInstance struct {
 	access sync.Mutex
 
 	*box.Box
-	cancel context.CancelFunc
-	state  int
+	cancel     context.CancelFunc
+	exitCancel context.CancelFunc
+	exitID     int64
+	state      int
 
 	v2api        *boxapi.SbV2rayServer
 	selector     *group.Selector
@@ -149,6 +151,10 @@ func (b *BoxInstance) Close() (err error) {
 		return nil
 	}
 	b.state = 2
+	if b.exitCancel != nil {
+		b.exitCancel()
+		b.exitCancel = nil
+	}
 
 	// clear main instance
 	if mainInstance == b {

@@ -133,7 +133,7 @@ class RouteSettingsActivity(
                     ProfileSelectActivity.EXTRA_PROFILE_ID, 0
                 )
             ) ?: return@runOnDefaultDispatcher
-            DataStore.routeOutboundRule = profile.id
+            if (DataStore.routeOutboundRule != profile.id) DataStore.routeOutboundRule = profile.id
             onMainDispatcher {
                 outbound.value = OutboundPreference.VALUE_SELECT_PROFILE
             }
@@ -251,7 +251,6 @@ class RouteSettingsActivity(
                         .commit()
 
                     DataStore.dirty = false
-                    DataStore.profileCacheStore.registerChangeListener(this@RouteSettingsActivity)
                 }
             }
 
@@ -322,7 +321,7 @@ class RouteSettingsActivity(
         }
     }
 
-    class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
+    class MyPreferenceFragmentCompat : CardPreferenceFragment() {
 
         var activity: RouteSettingsActivity? = null
 
@@ -349,6 +348,7 @@ class RouteSettingsActivity(
 
             activity?.apply {
                 viewCreated(view, savedInstanceState)
+                DataStore.profileCacheStore.registerChangeListener(this)
             }
         }
 

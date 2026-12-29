@@ -1,118 +1,317 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@color/a_surface"
     android:orientation="vertical">
 
     <include layout="@layout/layout_appbar" />
 
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-    <!-- Test/metrics/tabs collapse with the node list; the connection panel above does not. -->
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/dashboard_scroll_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/white"
+            android:background="@color/a_surface"
             app:elevation="0dp">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/dashboard_connection_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_scrollFlags="scroll|enterAlways">
-                <View android:layout_width="match_parent" android:layout_height="72dp" />
+                android:layout_marginStart="@dimen/lab_content_inset"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="@dimen/lab_content_inset"
+                android:layout_marginBottom="7dp"
+                app:cardBackgroundColor="@color/a_card"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/a_rim"
+                app:strokeWidth="1dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/dashboard_test_card"
+                <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginStart="@dimen/lab_content_inset"
-                    android:layout_marginTop="2dp"
-                    android:layout_marginEnd="@dimen/lab_content_inset"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    app:cardBackgroundColor="#F7F8FB"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp">
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.SagerNet.Dialog"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/a_mountain" />
 
                     <LinearLayout
+                        android:id="@+id/dashboard_body"
+                        app:layout_constraintTop_toTopOf="parent"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
                         android:paddingStart="16dp"
-                        android:paddingEnd="14dp">
+                        android:paddingTop="8dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="11dp">
 
-                        <TextView
-                            android:id="@+id/dashboard_test_profile_name"
+                        <LinearLayout
+                            android:id="@+id/dashboard_top"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="未选择节点"
-                            android:textColor="#303746"
-                            android:textSize="14sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/dashboard_test_status"
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="44dp"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <View
+                                        android:id="@+id/dashboard_dot"
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:layout_marginStart="2dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:background="@drawable/a_nav_dot" />
+
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:id="@+id/dashboard_connection_state"
+                                        style="@style/AHomeText"
+                                        android:maxWidth="83dp"
+                                        android:text="@string/a_waiting"
+                                        android:textStyle="bold"
+                                        app:autoSizeMaxTextSize="12sp"
+                                        app:autoSizeMinTextSize="10sp"
+                                        app:autoSizeTextType="uniform" />
+
+                                    <FrameLayout
+                                        android:id="@+id/dashboard_purity"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="match_parent"
+                                        android:clickable="true"
+                                        android:contentDescription="@string/a_purity_description"
+                                        android:focusable="true"
+                                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                                        android:paddingStart="8dp">
+
+                                        <androidx.appcompat.widget.AppCompatTextView
+                                            style="@style/AHomeText"
+                                            android:layout_height="27dp"
+                                            android:layout_gravity="center_vertical"
+                                            android:background="@drawable/a_purity_chip"
+                                            android:gravity="center"
+                                            android:drawablePadding="4dp"
+                                            android:paddingStart="7dp"
+                                            android:paddingEnd="7dp"
+                                            android:text="@string/a_purity"
+                                            android:textColor="@color/a_accent"
+                                            android:textStyle="bold"
+                                            app:drawableStartCompat="@drawable/a_shield" />
+                                    </FrameLayout>
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/dashboard_test_card"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="48dp"
+                                    android:orientation="vertical"
+                                    android:gravity="center_vertical"
+                                    android:focusable="true"
+                                    android:background="?attr/selectableItemBackground">
+
+                                    <TextView
+                                        android:id="@+id/dashboard_test_profile_name"
+                                        style="@style/AHomeText"
+                                        android:layout_width="match_parent"
+                                        android:text="@string/a_no_profile"
+                                        android:textColor="@color/a_ink"
+                                        android:textSize="20sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/dashboard_test_status"
+                                        style="@style/AHomeText"
+                                        android:layout_width="match_parent"
+                                        android:layout_marginTop="3dp"
+                                        android:accessibilityLiveRegion="polite"
+                                        android:maxLines="1"
+                                        android:text="@string/a_test_hint" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="84dp"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical"
+                                android:paddingTop="7dp">
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/dashboard_connection_button"
+                                    android:layout_width="62dp"
+                                    android:layout_height="62dp"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:contentDescription="@string/a_connect"
+                                    app:cardBackgroundColor="@color/a_power_off"
+                                    app:cardCornerRadius="31dp"
+                                    app:cardElevation="3dp"
+                                    app:strokeColor="@color/a_rim"
+                                    app:strokeWidth="1dp">
+
+                                    <androidx.appcompat.widget.AppCompatImageView
+                                        android:id="@+id/dashboard_connection_icon"
+                                        android:layout_width="31dp"
+                                        android:layout_height="31dp"
+                                        android:layout_gravity="center"
+                                        android:importantForAccessibility="no"
+                                        app:srcCompat="@drawable/a_power" />
+
+                                    <ProgressBar
+                                        android:id="@+id/dashboard_busy"
+                                        android:layout_width="29dp"
+                                        android:layout_height="29dp"
+                                        android:layout_gravity="center"
+                                        android:visibility="gone" />
+                                </com.google.android.material.card.MaterialCardView>
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/dashboard_connection_action"
+                                    style="@style/AHomeText"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="17dp"
+                                    android:layout_marginTop="6dp"
+                                    android:gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:text="@string/a_connect"
+                                    app:autoSizeMaxTextSize="11sp"
+                                    app:autoSizeMinTextSize="9sp"
+                                    app:autoSizeTextType="uniform" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/dashboard_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="11dp"
+                            android:background="@color/a_line" />
+
+                        <LinearLayout
+                            android:id="@+id/dashboard_metrics"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="点击测试  ›"
-                            android:textColor="#778096"
-                            android:textSize="11sp"
-                            android:textStyle="normal" />
+                            android:background="?attr/selectableItemBackground"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:paddingTop="8dp">
+
+                            <LinearLayout
+                                android:id="@+id/dashboard_session_traffic"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="7dp"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    style="@style/AHomeText.Column"
+                                    android:text="@string/a_session" />
+
+                                <LinearLayout style="@style/AHomeTotalCell" android:orientation="horizontal">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:id="@+id/dashboard_session_upload"
+                                        style="@style/AHomeText.Total"
+                                        app:drawableStartCompat="@drawable/a_up" />
+                                </LinearLayout>
+
+                                <LinearLayout style="@style/AHomeTotalCell" android:orientation="horizontal">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:id="@+id/dashboard_session_download"
+                                        style="@style/AHomeText.Total"
+                                        app:drawableStartCompat="@drawable/a_down" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    style="@style/AHomeText.Column"
+                                    android:text="@string/a_latency" />
+                                <View style="@style/AHomeColumnDivider" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    style="@style/AHomeText.Column"
+                                    android:text="@string/a_upload" />
+                                <View style="@style/AHomeColumnDivider" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    style="@style/AHomeText.Column"
+                                    android:text="@string/a_download" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/dashboard_latency"
+                                    style="@style/AHomeText.Column.Value"
+                                    android:text="@string/a_empty_latency" />
+                                <View style="@style/AHomeColumnDivider" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/dashboard_upload"
+                                    style="@style/AHomeText.Column.Value" />
+                                <View style="@style/AHomeColumnDivider" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/dashboard_download"
+                                    style="@style/AHomeText.Column.Value" />
+                            </LinearLayout>
+                        </LinearLayout>
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="58dp"
-                    android:layout_marginStart="@dimen/lab_content_inset"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="@dimen/lab_content_inset"
-                    android:orientation="horizontal">
-
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                                            <TextView android:id="@+id/dashboard_latency" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:text="-- ms" android:textSize="16sp" android:textColor="#202633" />
-                                            <TextView android:id="@+id/dashboard_latency_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="实时延迟" android:textSize="11sp" android:textColor="#687082" />
-                                        </LinearLayout>
-
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                                            <TextView android:id="@+id/dashboard_upload" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:text="0 B/s" android:textSize="16sp" android:textColor="#202633" />
-                                            <TextView android:id="@+id/dashboard_upload_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="上传" android:textSize="11sp" android:textColor="#687082" />
-                                        </LinearLayout>
-
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                                            <TextView android:id="@+id/dashboard_download" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:text="0 B/s" android:textSize="16sp" android:textColor="#202633" />
-                                            <TextView android:id="@+id/dashboard_download_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="下载" android:textSize="11sp" android:textColor="#687082" />
-                                        </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.tabs.TabLayout
                 android:id="@+id/group_tab"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:background="@android:color/white"
-                app:layout_scrollFlags="scroll|enterAlways"
-                app:tabTextColor="#626B7A"
-                app:tabSelectedTextColor="#202633"
-                app:tabIndicatorColor="#536EA8"
+                android:layout_height="46dp"
+                android:background="@color/a_surface"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                app:tabBackground="@drawable/a_tab_wash"
+                app:tabIndicator="@drawable/a_tab_indicator"
+                app:tabIndicatorColor="?attr/colorPrimary"
+                app:tabIndicatorFullWidth="true"
+                app:tabIndicatorGravity="stretch"
+                app:tabIndicatorAnimationMode="linear"
+                app:tabIndicatorAnimationDuration="215"
+                app:tabPaddingStart="19dp"
+                app:tabPaddingEnd="19dp"
+                app:tabMinWidth="74dp"
                 app:tabGravity="start"
-                app:tabIndicatorFullWidth="false"
                 app:tabMode="scrollable"
-                app:tabTextAppearance="@style/LabCompactLabel"
-                tools:ignore="SpeakableTextPresentCheck" />
+                app:tabRippleColor="@color/a_line"
+                app:tabSelectedTextColor="@android:color/white"
+                app:tabTextColor="@color/a_muted"
+                app:tabTextAppearance="@style/LabCompactLabel" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <androidx.viewpager2.widget.ViewPager2
@@ -121,87 +320,4 @@
             android:layout_height="match_parent"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
-    <!-- Only this compact connection panel stays fixed. -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/dashboard_connection_card"
-        android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:layout_marginStart="@dimen/lab_content_inset"
-        android:layout_marginEnd="@dimen/lab_content_inset"
-        app:cardBackgroundColor="#CCFFFFFF"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/dashboard_connection_state"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="等待连接"
-                    android:textColor="#687082"
-                    android:textSize="13sp"
-                    android:textStyle="normal" />
-
-                <TextView
-                    android:id="@+id/dashboard_connection_action"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="点击连接 VPN"
-                    android:textColor="#202633"
-                    android:textSize="16sp"
-                    android:textStyle="normal" />
-
-                <TextView
-                    android:id="@+id/dashboard_session_traffic"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="本次累计  ↑ 0 B   ↓ 0 B"
-                    android:textColor="#8A90A0"
-                    android:textSize="11sp"
-                    android:textStyle="normal" />
-            </LinearLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/dashboard_connection_button"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:clickable="true"
-                android:contentDescription="连接开关"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackgroundBorderless"
-                app:cardBackgroundColor="#EEF0F6"
-                app:strokeWidth="0dp"
-                app:cardCornerRadius="27dp"
-                app:cardElevation="0dp">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/dashboard_connection_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    app:srcCompat="@drawable/ic_service_idle"
-                    app:tint="#626A7B" />
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    </FrameLayout>
 </LinearLayout>

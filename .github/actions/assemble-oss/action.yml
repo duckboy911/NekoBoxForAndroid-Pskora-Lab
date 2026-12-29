@@ -1,0 +1,38 @@
+name: Build NekoBoxYF-A
+description: Test and package the unsigned arm64 Android app with its prebuilt core and rule sets
+outputs:
+  apk:
+    description: Unsigned APK path
+    value: ${{ steps.verify.outputs.apk }}
+runs:
+  using: composite
+  steps:
+    - name: Test and assemble OSS release
+      shell: bash
+      env:
+        BUILD_PLUGIN: none
+      run: |
+        ./gradlew app:testOssReleaseUnitTest
+        ./gradlew app:assembleOssRelease
+    - name: Verify package, architecture and signing state
+      id: verify
+      shell: bash
+      run: |
+        set -euo pipefail
+        tools="$ANDROID_HOME/build-tools/35.0.1"
+        version=$(sed -n 's/^VERSION_NAME=//p' nb4a.properties)
+        code=$(sed -n 's/^VERSION_CODE=//p' nb4a.properties)
+        apk="app/build/outputs/apk/oss/release/NekoBoxYF-A-$version-arm64-v8a-unsigned.apk"
+        test -s "$apk"
+        "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-info"
+        grep -F "package: name='com.nb4a.llyufeng.a' versionCode='$((code * 5))' versionName='$version'" "$RUNNER_TEMP/apk-info"
+        grep -F "application-label:'NekoBoxYF-A'" "$RUNNER_TEMP/apk-info"
+        grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/apk-info"
+        "$tools/zipalign" -c 4 "$apk"
+        if "$tools/apksigner" verify "$apk" > "$RUNNER_TEMP/apk-signing" 2>&1; then
+          echo 'Unexpected signed APK'
+          exit 1
+        fi
+        grep -Fq 'Missing META-INF/MANIFEST.MF' "$RUNNER_TEMP/apk-signing"
+        sha256sum "$apk"
+        echo "apk=$apk" >> "$GITHUB_OUTPUT"

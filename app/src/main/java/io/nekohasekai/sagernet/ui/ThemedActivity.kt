@@ -43,7 +43,7 @@ abstract class ThemedActivity : AppCompatActivity {
             val isNight = (uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
             val insetController = WindowCompat.getInsetsController(window, window.decorView)
-            insetController.isAppearanceLightNavigationBars = false
+            insetController.isAppearanceLightNavigationBars = !isNight
             insetController.isAppearanceLightStatusBars = !isNight
         }
 

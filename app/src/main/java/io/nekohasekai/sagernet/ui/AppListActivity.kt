@@ -213,6 +213,7 @@ class AppListActivity : ThemedActivity() {
         binding.list.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
         binding.list.itemAnimator = DefaultItemAnimator()
         binding.list.adapter = appsAdapter
+        binding.list.groupAsCards()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root, ListListener)
 

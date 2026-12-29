@@ -11,4 +11,6 @@ interface ISagerNetService {
   oneway void resetTraffic(in long[] profileIds);
 
   int urlTest();
+  byte[] checkExitIp(long profileId, long requestId);
+  oneway void cancelExitIp(long requestId);
 }

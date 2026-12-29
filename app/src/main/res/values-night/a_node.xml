@@ -1,0 +1,8 @@
+<resources>
+    <color name="a_node_azure">#A8CDFF</color>
+    <color name="a_node_azure_fill">#253E64</color>
+    <color name="a_node_teal">#95EADB</color>
+    <color name="a_node_teal_fill">#17413F</color>
+    <color name="a_node_indigo">#C6B6FF</color>
+    <color name="a_node_indigo_fill">#372E60</color>
+</resources>

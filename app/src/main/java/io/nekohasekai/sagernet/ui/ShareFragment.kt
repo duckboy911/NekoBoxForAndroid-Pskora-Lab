@@ -3,37 +3,92 @@ package io.nekohasekai.sagernet.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.DialogInterface
+import android.content.res.ColorStateList
 import android.os.Bundle
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import io.nekohasekai.sagernet.ktx.getColorAttr
-import java.net.HttpURLConnection
-import java.net.URL
 import android.view.View
-import android.widget.Button
-import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.databinding.LayoutShareAuthDialogBinding
+import io.nekohasekai.sagernet.databinding.LayoutShareBinding
+import io.nekohasekai.sagernet.databinding.LayoutShareClientBinding
+import io.nekohasekai.sagernet.utils.ClashConnections
 import io.nekohasekai.sagernet.utils.LanAddressProvider
+import io.nekohasekai.sagernet.utils.ShareToggle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 /** LAN sharing screen backed by the existing sing-box mixed inbound. */
 class ShareFragment : ToolbarFragment(R.layout.layout_share) {
+    private data class ClientReport(val status: String, val sources: Map<String, Int> = emptyMap())
+
+    private var binding: LayoutShareBinding? = null
     private var wifiAddress: String? = null
     private var hotspotAddress: String? = null
     private var applying = false
     private var polling: Job? = null
-    fun refreshServiceState() { applying = false; if (view != null) refresh() }
+    private val stopped = ClientReport("共享未运行")
+    private var displayedClients: ClientReport? = null
+    private val running get() = DataStore.allowAccess && DataStore.serviceState.connected && !applying
+
+    fun refreshServiceState() {
+        applying = false
+        refresh()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        toolbar.title = "局域网共享"
+        val controls = LayoutShareBinding.bind(view)
+        binding = controls
+        controls.copyWifi.setOnClickListener { copyValue(wifiAddress) }
+        controls.copyHotspot.setOnClickListener { copyValue(hotspotAddress) }
+        controls.shareAuthRow.setOnClickListener { showAuthenticationDialog() }
+        controls.shareSwitchRow.setOnClickListener { controls.shareSwitch.performClick() }
+        controls.shareSwitch.setOnCheckedChangeListener { _, checked ->
+            if (applying || DataStore.allowAccess == checked) return@setOnCheckedChangeListener
+            applying = DataStore.serviceState.started
+            ShareToggle.apply(
+                DataStore.allowAccess, checked, DataStore.serviceState.started,
+                DataStore::writeSharingPreferences, SagerNet::reloadService,
+            )
+            (activity as? MainActivity)?.refreshNavMenu(DataStore.enableClashAPI)
+            refresh()
+        }
+        refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        polling?.cancel()
+        polling = viewLifecycleOwner.lifecycleScope.launch {
+            while (true) {
+                refresh()
+                if (running) {
+                    val clients = connectedClients()
+                    currentCoroutineContext().ensureActive()
+                    showClients(if (running) clients else stopped)
+                }
+                delay(2500)
+            }
+        }
+    }
 
     override fun onPause() {
         polling?.cancel()
@@ -41,11 +96,17 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
         super.onPause()
     }
 
-    private suspend fun connectedClients(): String = withContext(Dispatchers.IO) {
-        if (!DataStore.allowAccess || !DataStore.serviceState.connected) return@withContext "共享未运行"
+    override fun onDestroyView() {
+        binding = null
+        displayedClients = null
+        super.onDestroyView()
+    }
+
+    private suspend fun connectedClients(): ClientReport = withContext(Dispatchers.IO) {
+        if (!DataStore.allowAccess || !DataStore.serviceState.connected) return@withContext stopped
         var connection: HttpURLConnection? = null
         try {
-            val endpoint = io.nekohasekai.sagernet.utils.ClashConnections.endpoint(
+            val endpoint = ClashConnections.endpoint(
                 DataStore.configurationStore.getString("activeClashApiOptions").orEmpty()
             )
             connection = URL(endpoint.url).openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection
@@ -54,97 +115,92 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
             connection.instanceFollowRedirects = false
             endpoint.authorization?.let { connection.setRequestProperty("Authorization", it) }
             val code = connection.responseCode
-            if (code != 200) return@withContext when (code) {
-                401, 403 -> "连接监测鉴权失败（HTTP $code）；请重新连接 VPN 同步控制器 secret，不代表没有设备"
-                else -> "连接监测失败（HTTP $code），不代表没有设备"
+            if (code != 200) {
+                return@withContext ClientReport(when (code) {
+                    401, 403 -> "连接监测鉴权失败（HTTP $code）；请重新连接 VPN 同步控制器 secret，不代表没有设备"
+                    else -> "连接监测失败（HTTP $code），不代表没有设备"
+                })
             }
-            val local = java.net.NetworkInterface.getNetworkInterfaces().toList()
+            val localAddresses = java.net.NetworkInterface.getNetworkInterfaces().toList()
                 .flatMap { it.inetAddresses.toList() }.mapNotNull { it.hostAddress }.toSet()
-            io.nekohasekai.sagernet.utils.ClashConnections.parse(
-                connection.inputStream.bufferedReader().use { it.readText() }, local
-            ).describe()
-        } catch (e: kotlinx.coroutines.CancellationException) {
+            val snapshot = ClashConnections.parse(
+                connection.inputStream.bufferedReader().use { it.readText() }, localAddresses
+            )
+            val status = if (snapshot.clients.isEmpty()) snapshot.describe() else with(snapshot) {
+                "核心 $total · 本机 $local · 非代理 $nonProxy · 未分类 $unclassified" +
+                    if (unclassified > 0) "\n入站类型：${types.joinToString().take(160)}" else ""
+            }
+            ClientReport(status, snapshot.clients)
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            "连接监测不可用（${e.javaClass.simpleName}），不代表没有设备；请确认 Clash API 已启用并重新连接 VPN"
-        } finally { connection?.disconnect() }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        toolbar.title = "局域网共享"
-        view.findViewById<Button>(R.id.copy_wifi).setOnClickListener { copyValue(wifiAddress) }
-        view.findViewById<Button>(R.id.copy_hotspot).setOnClickListener { copyValue(hotspotAddress) }
-        view.findViewById<View>(R.id.share_auth_row).setOnClickListener { showAuthenticationDialog() }
-        bindSwitch()
-        refresh()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        refresh()
-        polling?.cancel()
-        polling = viewLifecycleOwner.lifecycleScope.launch {
-            while (true) {
-                refresh()
-                val clients = connectedClients()
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                view?.findViewById<TextView>(R.id.share_clients)?.text = if (DataStore.allowAccess && DataStore.serviceState.connected) clients else "共享未运行"
-                delay(2500)
-            }
+            ClientReport("连接监测不可用（${e.javaClass.simpleName}），不代表没有设备；请确认 Clash API 已启用并重新连接 VPN")
+        } finally {
+            connection?.disconnect()
         }
     }
 
-    private fun bindSwitch() {
-        view?.findViewById<SwitchCompat>(R.id.share_switch)?.setOnCheckedChangeListener { _, checked ->
-            if (applying || DataStore.allowAccess == checked) return@setOnCheckedChangeListener
-            applying = DataStore.serviceState.started
-            io.nekohasekai.sagernet.utils.ShareToggle.apply(
-                DataStore.allowAccess, checked, DataStore.serviceState.started,
-                DataStore::writeSharingPreferences, SagerNet::reloadService,
-            )
-            (activity as? MainActivity)?.refreshNavMenu(DataStore.enableClashAPI)
-            refresh()
+    private fun showClients(report: ClientReport) {
+        val controls = binding ?: return
+        if (displayedClients == report) return
+        displayedClients = report
+        val rows = controls.shareClientRows
+        rows.isVisible = report.sources.isNotEmpty()
+        controls.shareClientsIcon.isVisible = report.sources.isEmpty()
+        controls.shareClients.text = report.status
+        while (rows.childCount > report.sources.size) rows.removeViewAt(rows.childCount - 1)
+        report.sources.entries.forEachIndexed { index, (address, count) ->
+            val row = if (index < rows.childCount) {
+                LayoutShareClientBinding.bind(rows.getChildAt(index))
+            } else {
+                LayoutShareClientBinding.inflate(layoutInflater, rows, true)
+            }
+            row.shareClientAddress.text = address
+            row.shareClientCount.text = "$count 条活跃连接"
         }
     }
 
     private fun showAuthenticationDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.layout_share_auth_dialog, null)
-        val authSwitch = dialogView.findViewById<SwitchCompat>(R.id.share_auth_switch)
-        val username = dialogView.findViewById<TextInputEditText>(R.id.share_auth_username)
-        val password = dialogView.findViewById<TextInputEditText>(R.id.share_auth_password)
+        val form = LayoutShareAuthDialogBinding.inflate(layoutInflater)
+        val authSwitch = form.shareAuthSwitch
+        val username = form.shareAuthUsername
+        val password = form.shareAuthPassword
         val enabled = DataStore.shareAuthEnabled
         authSwitch.isChecked = enabled
         username.setText(DataStore.mixedUsername)
         password.setText(if (enabled) DataStore.mixedSecret else "")
         fun updateFields() {
-            username.isEnabled = authSwitch.isChecked
-            password.isEnabled = authSwitch.isChecked
+            form.shareAuthUserField.isEnabled = authSwitch.isChecked
+            form.shareAuthSecretField.isEnabled = authSwitch.isChecked
         }
         authSwitch.setOnCheckedChangeListener { _, _ -> updateFields() }
         updateFields()
-        MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("访问认证")
-            .setView(dialogView)
-            .setPositiveButton(R.string.apply) { _, _ ->
-                if (authSwitch.isChecked) {
-                    val user = username.text?.toString()?.trim().orEmpty()
-                    val secret = password.text?.toString().orEmpty()
-                    if (user.isBlank() || secret.isBlank()) {
-                        Toast.makeText(requireContext(), "账号和密码不能为空", Toast.LENGTH_SHORT).show()
-                        return@setPositiveButton
-                    }
-                    DataStore.mixedUsername = user
-                    DataStore.configurationStore.putString(Key.MIXED_SECRET, secret)
-                    DataStore.shareAuthEnabled = true
-                } else {
-                    DataStore.shareAuthEnabled = false
-                }
-                refresh()
-                if (DataStore.serviceState.started) SagerNet.reloadService()
-            }
+            .setView(form.root)
+            .setPositiveButton(R.string.apply, null)
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            if (authSwitch.isChecked) {
+                val user = username.text?.toString()?.trim().orEmpty()
+                val secret = password.text?.toString().orEmpty()
+                if (user.isBlank() || secret.isBlank()) {
+                    val target = if (user.isBlank()) username else password
+                    target.error = "账号和密码不能为空"
+                    target.requestFocus()
+                    return@setOnClickListener
+                }
+                DataStore.mixedUsername = user
+                DataStore.configurationStore.putString(Key.MIXED_SECRET, secret)
+                DataStore.shareAuthEnabled = true
+            } else {
+                DataStore.shareAuthEnabled = false
+            }
+            dialog.dismiss()
+            refresh()
+            if (DataStore.serviceState.started) SagerNet.reloadService()
+        }
     }
 
     private fun copyValue(value: String?) {
@@ -155,46 +211,50 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
     }
 
     private fun refresh() {
-        val addresses = LanAddressProvider.current(requireContext())
+        val controls = binding ?: return
+        val context = controls.root.context
+        val addresses = LanAddressProvider.current(context)
         val port = DataStore.mixedPort
         wifiAddress = addresses.wifiIpv4?.let { "$it:$port" }
         hotspotAddress = addresses.hotspotRouterIpv4?.let { "$it:$port" }
-        val configured = DataStore.allowAccess
-        val running = configured && DataStore.serviceState.connected && !applying
-        val color = if (running) android.graphics.Color.parseColor("#209C69") else android.graphics.Color.parseColor("#858B96")
-        view?.findViewById<com.google.android.material.card.MaterialCardView>(R.id.share_ring)?.strokeColor = color
-        view?.findViewById<android.widget.ImageView>(R.id.share_state_icon)?.apply {
-            imageTintList = android.content.res.ColorStateList.valueOf(color)
-            setImageResource(R.drawable.ic_share_network)
-        }
         if (!DataStore.serviceState.started) applying = false
-
-        view?.findViewById<SwitchCompat>(R.id.share_switch)?.apply {
-            setOnCheckedChangeListener(null)
-            isChecked = configured
-            isEnabled = !applying
+        val configured = DataStore.allowAccess
+        val live = running
+        val color = ContextCompat.getColor(context, if (live) R.color.a_good else R.color.a_muted)
+        if (controls.shareStateIcon.imageTintList?.defaultColor != color) {
+            controls.shareRing.setCardBackgroundColor(ColorUtils.setAlphaComponent(color, 28))
+            controls.shareStateIcon.imageTintList = ColorStateList.valueOf(color)
+            controls.shareRunningState.setTextColor(if (live) color else ContextCompat.getColor(context, R.color.a_ink))
         }
-        bindSwitch()
-
-        view?.findViewById<TextView>(R.id.share_status)?.text = when {
+        controls.shareSwitch.isChecked = configured
+        controls.shareSwitch.isEnabled = !applying
+        controls.shareSwitchRow.isEnabled = !applying
+        controls.shareStatus.text = when {
             applying -> "正在重载代理服务并应用监听地址…"
-            running -> "共享运行中，HTTP / SOCKS 混合代理端口 $port"
+            live -> "共享运行中，HTTP / SOCKS 混合代理端口 $port"
             configured -> "共享已开启；连接代理后服务将监听局域网地址"
             else -> "共享已关闭，服务不监听局域网地址"
         }
-        view?.findViewById<TextView>(R.id.share_running_state)?.text = when {
+        controls.shareRunningState.text = when {
             applying -> "正在应用"
-            running -> "运行中"
+            live -> "运行中"
             configured -> "等待连接"
             else -> "已停止"
         }
-        view?.findViewById<TextView>(R.id.share_auth_summary)?.text = if (DataStore.shareAuthEnabled) {
+        controls.shareAuthSummary.text = if (DataStore.shareAuthEnabled) {
             "账号 ${DataStore.mixedUsername}"
         } else {
             "无账号与密码"
         }
-        view?.findViewById<TextView>(R.id.share_auth_state)?.text = if (DataStore.shareAuthEnabled) "开启" else "关闭"
-        view?.findViewById<TextView>(R.id.wifi_address)?.text = wifiAddress ?: "未检测到"
-        view?.findViewById<TextView>(R.id.hotspot_address)?.text = hotspotAddress ?: "未检测到"
+        controls.shareAuthState.text = if (DataStore.shareAuthEnabled) "开启" else "关闭"
+        controls.wifiAddress.text = wifiAddress ?: "未检测到"
+        controls.hotspotAddress.text = hotspotAddress ?: "未检测到"
+        controls.copyWifi.isEnabled = wifiAddress != null
+        controls.copyHotspot.isEnabled = hotspotAddress != null
+        if (!live) {
+            showClients(stopped)
+        } else if (displayedClients == stopped) {
+            showClients(ClientReport("等待连接数据"))
+        }
     }
 }

@@ -19,6 +19,8 @@
     android:layout_height="48dp"
     android:ellipsize="marquee"
     android:gravity="center"
+    android:textColor="@color/a_ink"
+    android:textSize="15sp"
     android:minWidth="120dp"
     android:paddingEnd="16dp"
     android:paddingStart="16dp"

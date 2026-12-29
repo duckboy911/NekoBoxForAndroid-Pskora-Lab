@@ -11,7 +11,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
-import androidx.core.widget.addTextChangedListener
 import com.blacksquircle.ui.editorkit.insert
 import com.blacksquircle.ui.language.json.JsonLanguage
 import com.github.shadowsocks.plugin.Empty
@@ -21,7 +20,6 @@ import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutEditConfigBinding
-import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.toStringPretty
 import io.nekohasekai.sagernet.ui.ThemedActivity
@@ -31,9 +29,10 @@ import org.json.JSONObject
 
 class ConfigEditActivity : ThemedActivity() {
 
-    var dirty = false
     var key = Key.SERVER_CONFIG
     var useConfigStore = false
+    private lateinit var originalText: String
+    private val store get() = if (useConfigStore) DataStore.configurationStore else DataStore.profileCacheStore
 
     class UnsavedChangesDialogFragment : AlertDialogFragment<Empty, Empty>() {
         override fun AlertDialog.Builder.prepare(listener: DialogInterface.OnClickListener) {
@@ -72,17 +71,8 @@ class ConfigEditActivity : ThemedActivity() {
         binding.editor.apply {
             language = JsonLanguage()
             setHorizontallyScrolling(true)
-            if (useConfigStore) {
-                setTextContent(DataStore.configurationStore.getString(key) ?: "")
-            } else {
-                setTextContent(DataStore.profileCacheStore.getString(key) ?: "")
-            }
-            addTextChangedListener {
-                if (!dirty) {
-                    dirty = true
-                    DataStore.dirty = true
-                }
-            }
+            originalText = store.getString(key).orEmpty()
+            setTextContent(originalText)
         }
 
         binding.actionTab.setOnClickListener {
@@ -118,7 +108,6 @@ class ConfigEditActivity : ThemedActivity() {
         }
         extendedKeyboard.setHasFixedSize(true)
         extendedKeyboard.submitList("{},:_\"".map { it.toString() })
-        extendedKeyboard.setBackgroundColor(getColorAttr(R.attr.primaryOrTextPrimary))
 
         val keyboardContainer = findViewById<LinearLayout>(R.id.keyboard_container)
         ViewCompat.setOnApplyWindowInsetsListener(keyboardContainer) { v, windowInsets ->
@@ -156,17 +145,15 @@ class ConfigEditActivity : ThemedActivity() {
 
     fun saveAndExit() {
         formatText()?.let {
-            if (useConfigStore) {
-                DataStore.configurationStore.putString(key, it)
-            } else {
-                DataStore.profileCacheStore.putString(key, it)
+            if (binding.editor.text.toString() != originalText && it != originalText) {
+                store.putString(key, it)
             }
             finish()
         }
     }
 
     override fun onBackPressed() {
-        if (dirty) UnsavedChangesDialogFragment().apply { key() }
+        if (binding.editor.text.toString() != originalText) UnsavedChangesDialogFragment().apply { key() }
             .show(supportFragmentManager, null) else super.onBackPressed()
     }
 

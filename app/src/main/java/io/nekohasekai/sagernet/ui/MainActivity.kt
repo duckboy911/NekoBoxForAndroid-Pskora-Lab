@@ -10,6 +10,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -17,10 +18,19 @@ import android.os.RemoteException
 import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.annotation.IdRes
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.preference.PreferenceDataStore
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
@@ -48,6 +58,7 @@ import io.nekohasekai.sagernet.fmt.PluginEntry
 import io.nekohasekai.sagernet.group.GroupInterfaceAdapter
 import io.nekohasekai.sagernet.group.GroupUpdater
 import io.nekohasekai.sagernet.ktx.alert
+import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.isPlay
 import io.nekohasekai.sagernet.ktx.isPreview
 import io.nekohasekai.sagernet.ktx.launchCustomTab
@@ -67,11 +78,14 @@ class MainActivity : ThemedActivity(),
     lateinit var binding: LayoutMainBinding
     lateinit var navigation: NavigationView
     private var currentMainFragment: ToolbarFragment? = null
+    private var stripInset = 0
     private var lastUiState = BaseService.State.Idle
     private var metricsTarget = 0L
-    private var metricsGeneration = 0L
+    internal var metricsGeneration = 0L
+        private set
     private var latency: Int? = null
-    private var connectionTestResult: DashboardConnectionTestResult? = null
+    internal var connectionTestResult: DashboardConnectionTestResult? = null
+        private set
     private var upload: Long? = null
     private var download: Long? = null
     private fun targetProfile(): Long = if (DataStore.serviceState.started && DataStore.currentProfile > 0)
@@ -83,9 +97,10 @@ class MainActivity : ThemedActivity(),
             metricsTarget = target
             metricsGeneration++
             latency = null; connectionTestResult = null; upload = null; download = null
+            binding.vpnNodeName.text = "加载节点…"
         }
+        if (!binding.vpnPanel.isVisible) return
         val generation = metricsGeneration
-        binding.vpnNodeName.text = "加载节点…"
         lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) {
                 ProfileManager.getProfile(target)?.displayName() ?: "未选择节点"
@@ -96,6 +111,8 @@ class MainActivity : ThemedActivity(),
     }
 
     private fun renderVpnMetrics() {
+        if (!binding.vpnPanel.isVisible) return
+        binding.vpnControlStrip.isEnabled = connectionTestResult != DashboardConnectionTestResult.Testing
         val state = when (DataStore.serviceState) {
             BaseService.State.Connected -> "已连接"
             BaseService.State.Connecting -> "连接中"
@@ -110,7 +127,77 @@ class MainActivity : ThemedActivity(),
             is DashboardConnectionTestResult.Failure -> "${result.reason} · 点击重试"
             null -> latency?.let { "${it}ms" } ?: "待测"
         }
-        binding.vpnMetrics.text = "$state · $testStatus ↑ ${rate(upload)} ↓ ${rate(download)}"
+        val text = "$state · $testStatus ↑ ${rate(upload)} ↓ ${rate(download)}"
+        if (binding.vpnMetrics.text != text) binding.vpnMetrics.text = text
+    }
+
+    private fun setupNavigation() {
+        navigation = binding.navView
+        navigation.setNavigationItemSelectedListener(this)
+        val drawerColors = binding.bottomNavigation.itemColors(android.R.attr.state_checked, R.color.a_muted)
+        navigation.itemIconTintList = drawerColors
+        navigation.itemTextColor = drawerColors
+        val header = navigation.getHeaderView(0)
+        header.findViewById<TextView>(R.id.drawer_version).text = "v${SagerNet.appVersionNameForDisplay}"
+        header.findViewById<View>(R.id.drawer_close).setOnClickListener { binding.drawerLayout.closeDrawers() }
+        binding.drawerLayout.setScrimColor(ContextCompat.getColor(this, R.color.a_nav_scrim))
+        binding.bottomNavigation.onItemSelected = { id ->
+            when (id) {
+                R.id.bottom_home -> displayFragmentWithId(R.id.nav_configuration)
+                R.id.bottom_route -> displayFragmentWithId(R.id.nav_route)
+                R.id.bottom_share -> displayFragmentWithId(R.id.nav_share)
+                R.id.bottom_settings -> displayFragmentWithId(R.id.nav_settings)
+            }
+        }
+
+        val config = resources.configuration
+        val compact = config.screenHeightDp <= 520
+        val sideBySide = compact && config.screenWidthDp >= 480
+        val maxWidth = if (sideBySide) 780 else 580
+        val side = dp2px(maxOf(14, (config.screenWidthDp - maxWidth) / 2))
+        val gap = dp2px(if (compact) 6 else 8)
+        val barHeight = dp2px(if (compact) 54 else 66)
+        val panelHeight = maxOf(
+            barHeight,
+            binding.vpnNodeName.lineHeight + 2 * binding.vpnMetrics.lineHeight + dp2px(8),
+        )
+        binding.navigationCapsule.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+            marginStart = side
+            marginEnd = side
+        }
+        if (sideBySide) binding.navigationCapsule.orientation = LinearLayout.HORIZONTAL
+        binding.vpnPanel.updateLayoutParams<LinearLayout.LayoutParams> {
+            height = panelHeight
+            bottomMargin = if (sideBySide) 0 else gap
+            if (sideBySide) {
+                width = 0
+                weight = 1.2f
+                marginEnd = gap
+            }
+        }
+        binding.bottomNavigation.updateLayoutParams<LinearLayout.LayoutParams> {
+            height = barHeight
+            if (sideBySide) {
+                width = 0
+                weight = 1f
+            }
+        }
+        stripInset = dp2px(16) + panelHeight + if (sideBySide) 0 else barHeight + gap
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val params = binding.coordinator.layoutParams as DrawerLayout.LayoutParams
+            if (params.leftMargin != bars.left || params.rightMargin != bars.right ||
+                params.bottomMargin != bars.bottom
+            ) {
+                params.setMargins(bars.left, 0, bars.right, bars.bottom)
+                binding.coordinator.layoutParams = params
+            }
+            navigation.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = bars.bottom)
+            insets.inset(bars.left, 0, bars.right, bars.bottom)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -119,51 +206,7 @@ class MainActivity : ThemedActivity(),
         val animateInitialControls = savedInstanceState == null
 
         binding = LayoutMainBinding.inflate(layoutInflater)
-        binding.fab.initProgress(binding.fabProgress)
-        // The Activity owns system insets; the navigation widget must not add an opaque inset scrim.
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNavigation) { v, _ ->
-            v.setPadding(0, 0, 0, 0)
-            androidx.core.view.WindowInsetsCompat.CONSUMED
-        }
-        binding.bottomNavigation.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
-        binding.bottomNavigation.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        binding.bottomNavigation.isItemActiveIndicatorEnabled = false
-        (binding.bottomNavigation.getChildAt(0) as? android.view.ViewGroup)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        // Keep the capsule and VPN strip above both gesture and three-button navigation.
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.coordinator) { _, insets ->
-            val bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
-            fun bottomMargin(view: View, dp: Int) {
-                val params = view.layoutParams as androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-                params.bottomMargin = bottom + (dp * resources.displayMetrics.density).toInt()
-                view.layoutParams = params
-            }
-            bottomMargin(binding.navigationCapsule, 12)
-            bottomMargin(binding.vpnControlStrip, 84)
-            bottomMargin(binding.fab, 88)
-            val fragment = currentMainFragment ?: supportFragmentManager.findFragmentById(R.id.fragment_holder)
-            if (fragment !is ConfigurationFragment) bottomMargin(binding.fragmentHolder, 144)
-            insets
-        }
-        if (themeResId !in intArrayOf(
-                R.style.Theme_SagerNet_Black
-            )
-        ) {
-            navigation = binding.navView
-            binding.drawerLayout.removeView(binding.navViewBlack)
-        } else {
-            navigation = binding.navViewBlack
-            binding.drawerLayout.removeView(binding.navView)
-        }
-        navigation.setNavigationItemSelectedListener(this)
-        binding.bottomNavigation.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.bottom_home -> displayFragmentWithId(R.id.nav_configuration)
-                R.id.bottom_route -> displayFragmentWithId(R.id.nav_route)
-                R.id.bottom_share -> displayFragmentWithId(R.id.nav_share)
-                R.id.bottom_settings -> displayFragmentWithId(R.id.nav_settings)
-                else -> false
-            }
-        }
+        setupNavigation()
 
         if (savedInstanceState == null) {
             displayFragmentWithId(R.id.nav_configuration)
@@ -172,10 +215,10 @@ class MainActivity : ThemedActivity(),
                 supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
         }
         onBackPressedDispatcher.addCallback {
-            if (supportFragmentManager.findFragmentById(R.id.fragment_holder) is ConfigurationFragment) {
-                moveTaskToBack(true)
-            } else {
-                displayFragmentWithId(R.id.nav_configuration)
+            when {
+                binding.drawerLayout.isDrawerVisible(navigation) -> binding.drawerLayout.closeDrawers()
+                currentMainFragment is ConfigurationFragment -> moveTaskToBack(true)
+                else -> displayFragmentWithId(R.id.nav_configuration)
             }
         }
 
@@ -456,6 +499,9 @@ class MainActivity : ThemedActivity(),
         currentMainFragment = fragment
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragment_holder, fragment)
+            .runOnCommit {
+                if (currentMainFragment === fragment) ViewCompat.requestApplyInsets(binding.root)
+            }
             .commitAllowingStateLoss()
         binding.drawerLayout.closeDrawers()
         syncMainControls(fragment, showWhenConnected = false, animate = true)
@@ -471,6 +517,8 @@ class MainActivity : ThemedActivity(),
             return
         }
         val target = targetProfile()
+        if (metricsTarget != target) refreshVpnStrip()
+        if (connectionTestResult == DashboardConnectionTestResult.Testing) return
         val generation = metricsGeneration
         latency = null
         connectionTestResult = DashboardConnectionTestResult.Testing
@@ -501,22 +549,23 @@ class MainActivity : ThemedActivity(),
         showWhenConnected: Boolean,
         animate: Boolean,
     ) {
-        val dashboardHome = fragment is ConfigurationFragment
-        val showControls = !dashboardHome
-        val holder = binding.fragmentHolder
-        // Bottom controls occupy their own compact strip; never push the toolbar down.
-                holder.setPadding(0, 0, 0, 0)
-                (holder.layoutParams as androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams).apply {
-            bottomMargin = if (dashboardHome) 0 else
-                (144 * resources.displayMetrics.density).toInt() +
-                    (androidx.core.view.ViewCompat.getRootWindowInsets(holder)
-                        ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0)
-                    holder.layoutParams = this
-                }
-                binding.vpnControlStrip.visibility = if (showControls) View.VISIBLE else View.GONE
-                refreshVpnStrip()
-                // A translated BottomAppBar still draws an opaque rectangle under the capsule.
-                binding.stats.visibility = View.GONE
+        val selected = when (fragment) {
+            is ConfigurationFragment -> R.id.bottom_home
+            is RouteFragment -> R.id.bottom_route
+            is ShareFragment -> R.id.bottom_share
+            is SettingsFragment -> R.id.bottom_settings
+            else -> View.NO_ID
+        }
+        binding.bottomNavigation.select(selected)
+        val showStrip = selected != R.id.bottom_home
+        if (binding.vpnPanel.isVisible != showStrip) {
+            binding.vpnPanel.isVisible = showStrip
+            binding.navFade.isVisible = !showStrip
+            binding.fragmentHolder.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+                bottomMargin = if (showStrip) stripInset else 0
+            }
+        }
+        refreshVpnStrip()
         binding.stats.useExternalScrollDriver = false
         binding.stats.syncMainControls(
             false,
@@ -524,19 +573,6 @@ class MainActivity : ThemedActivity(),
             showWhenConnected,
             animate,
         )
-        binding.fab.animate().cancel()
-        if (showControls) {
-            binding.fab.show()
-        } else {
-            binding.fab.hideProgress()
-            binding.fabProgress.hide()
-            binding.fabProgress.visibility = View.INVISIBLE
-            if (animate && binding.fab.isLaidOut) {
-                binding.fab.hide()
-            } else {
-                binding.fab.visibility = View.INVISIBLE
-            }
-        }
     }
 
     private fun refreshConfigurationProfileState() {
@@ -571,7 +607,7 @@ class MainActivity : ThemedActivity(),
 
             else -> return false
         }
-        navigation.menu.findItem(id).isChecked = true
+        navigation.setCheckedItem(id)
         return true
     }
 
@@ -593,12 +629,16 @@ class MainActivity : ThemedActivity(),
         if (state == BaseService.State.Connected && previousState != state) {
             binding.root.post { runDashboardConnectionTest() }
         }
-        if (!state.connected) (currentMainFragment as? ConfigurationFragment)?.updateDashboardConnectionTest(
-            targetProfile(),
-            DashboardConnectionTestResult.Failure("未连接")
-        )
 
-        binding.fab.changeState(state, previousState, animate)
+        binding.fab.changeState(state)
+        val busy = state == BaseService.State.Connecting || state == BaseService.State.Stopping
+        binding.fabProgress.isVisible = busy
+        val dot = when {
+            state.connected -> R.color.a_good
+            busy -> R.color.a_accent
+            else -> R.color.a_muted
+        }
+        binding.vpnDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, dot))
         binding.stats.changeState(state)
         syncMainControls(
             showWhenConnected = state == BaseService.State.Connected,
@@ -609,10 +649,8 @@ class MainActivity : ThemedActivity(),
 
     override fun snackbarInternal(text: CharSequence): Snackbar {
         return Snackbar.make(binding.coordinator, text, Snackbar.LENGTH_LONG).apply {
-            if (binding.fab.isShown) {
-                anchorView = binding.fab
-            }
-            // TODO
+            anchorView = binding.navigationCapsule
+            setAnchorViewLayoutListenerEnabled(true)
         }
     }
 
@@ -647,7 +685,7 @@ class MainActivity : ThemedActivity(),
             upload = stats.txRateProxy; download = stats.rxRateProxy
             renderVpnMetrics()
         }
-        binding.stats.updateSpeed(stats.txRateProxy, stats.rxRateProxy)
+        if (binding.stats.isVisible) binding.stats.updateSpeed(stats.txRateProxy, stats.rxRateProxy)
         (currentMainFragment as? ConfigurationFragment)?.updateDashboardSpeed(
             targetProfile(),
             stats.txRateProxy,

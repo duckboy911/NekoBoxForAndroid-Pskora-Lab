@@ -1,0 +1,6 @@
+<resources>
+    <string name="a_node_options">节点菜单</string>
+    <string name="a_node_latency_test">延迟测试 · %1$s</string>
+    <string name="a_node_latency_busy">延迟测试中 · %1$s</string>
+    <string name="a_node_batch_busy">批量延迟测试中 · %1$s</string>
+</resources>

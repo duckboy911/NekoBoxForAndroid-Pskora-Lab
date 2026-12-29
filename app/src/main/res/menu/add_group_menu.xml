@@ -8,7 +8,7 @@
         app:showAsAction="always" />
     <item
         android:id="@+id/action_new_group"
-        android:icon="@drawable/ic_av_playlist_add"
+        android:icon="@drawable/a_plus"
         android:title="@string/group_create"
         app:showAsAction="always" />
 </menu>
