@@ -19,11 +19,23 @@ internal fun groupPageId(groupId: Long, preferredSearchId: Long?): Long =
 internal val nodeDelayOrder = compareBy<ProxyEntity> { if (it.status == 1) it.ping else Int.MAX_VALUE }
     .thenBy { it.userOrder }
 
-internal fun nodeFlagLength(name: String): Int {
+/** Keep the flag inline. Only hide decorative bars between a leading flag and the title. */
+internal fun nodeDisplayTitle(name: String): String {
+    // A flag is a pair of regional indicators, each taking two UTF-16 code units.
     if (name.length <= 4 || name.codePointAt(0) !in 0x1F1E6..0x1F1FF ||
-        name.codePointAt(2) !in 0x1F1E6..0x1F1FF || name.substring(4).isBlank()
-    ) return 0
-    return 4
+        name.codePointAt(2) !in 0x1F1E6..0x1F1FF
+    ) return name
+    val flagEnd = if (name[4] == '\uFE0F') 5 else 4
+    var end = flagEnd
+    var divider = false
+    while (end < name.length) {
+        val ch = name[end]
+        if (ch in "|｜│┃丨") divider = true
+        else if (!ch.isWhitespace()) break
+        end++
+    }
+    if (!divider) return name
+    return name.replaceRange(flagEnd, end, if (end == name.length) "" else " ")
 }
 
 internal fun nodeActionsLocked(state: BaseService.State, selected: Boolean, current: Boolean) =

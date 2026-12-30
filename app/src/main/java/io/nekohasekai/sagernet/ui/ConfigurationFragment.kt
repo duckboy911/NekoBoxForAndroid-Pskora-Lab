@@ -289,7 +289,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         profileNameJob?.cancel()
         profileNameJob = viewLifecycleOwner.lifecycleScope.launch {
             val profile = withContext(Dispatchers.IO) { ProfileManager.getProfile(profileId) }
-            val name = profile?.displayName() ?: getString(R.string.a_no_profile)
+            val name = profile?.displayName()?.let(::nodeDisplayTitle) ?: getString(R.string.a_no_profile)
             val preferred = state.connected && profile?.configBean?.type == 2
             ui.dashboardTestProfileName.maxLines = if (preferred) 2 else 1
             do {
@@ -306,7 +306,6 @@ class ConfigurationFragment @JvmOverloads constructor(
         }
     }
 
-    private val nodeRates = mutableMapOf<Long, Pair<Long, Long>>()
     fun refreshDiagnosticCards() {
         if (!::adapter.isInitialized) return
         adapter.groupFragments.values.forEach { fragment ->
@@ -380,15 +379,9 @@ class ConfigurationFragment @JvmOverloads constructor(
     private var speedTestDialogUpload: TextView? = null
     private var speedTestDialogDownload: TextView? = null
     private var speedTestDialogProgress: android.widget.ProgressBar? = null
-    private val qualityTiers = mutableMapOf<Long, String>()
-
-    fun qualityTier(profileId: Long): String? = qualityTiers[profileId]
 
     fun speedDisplayFor(profileId: Long): Pair<String, String>? {
-        val tested = speedTestRows[profileId] ?: return nodeRates[profileId]?.let { (tx, rx) ->
-            fun rate(bytes: Long) = getString(R.string.a_rate, android.text.format.Formatter.formatFileSize(requireContext(), bytes))
-            "↑${rate(tx)}" to "↓${rate(rx)}"
-        }
+        val tested = speedTestRows[profileId] ?: return null
         if (tested.error.isNotEmpty()) return "" to ""
         val upload = when {
             tested.running && tested.phase == "upload" -> "↑${"%.2f".format(tested.uploadCurrent)} MB/s"
@@ -405,9 +398,7 @@ class ConfigurationFragment @JvmOverloads constructor(
     }
 
     fun clearDiagnosticSessions() {
-        nodeRates.clear()
         speedTestRows.clear()
-        qualityTiers.clear()
         exitSheet?.dismiss()
         speedTestDialog?.dismiss()
         refreshDiagnosticCards()
@@ -561,7 +552,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         speedTestDialogProgress?.visibility = if (state?.running == false) View.INVISIBLE else View.VISIBLE
     }
 
-    fun showIPQualityForProfile(profileId: Long) {
+    private fun showIPQualityForProfile(profileId: Long) {
         val main = activity as? MainActivity ?: return
         if (!DataStore.serviceState.connected || profileId <= 0L || profileId != DataStore.currentProfile) {
             main.snackbar(R.string.a_connect_first).show()
@@ -576,10 +567,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                 } finally {
                     binding.release()
                 }
-            },
-            onTier = { tier ->
-                qualityTiers[profileId] = tier
-                refreshDiagnosticCards()
             },
         )
         exitSheet = sheet
@@ -597,12 +584,6 @@ class ConfigurationFragment @JvmOverloads constructor(
         val ui = home ?: return
         if (!DataStore.serviceState.connected || targetProfileId != dashboardProfile()) return
         renderTraffic(ui, txRate, rxRate, txTotal, rxTotal)
-        nodeRates[targetProfileId] = txRate to rxRate
-        if (!::adapter.isInitialized) return
-        adapter.groupFragments.values.forEach { fragment ->
-            fragment.adapter?.refreshProfileState(setOf(targetProfileId))
-        }
-        adapter.preferredGroupFragments.values.forEach { it.refreshDiagnosticCards() }
     }
 
     private fun renderTraffic(ui: LayoutGroupListBinding, txRate: Long, rxRate: Long, txTotal: Long, rxTotal: Long) {
@@ -2910,7 +2891,6 @@ class ConfigurationFragment @JvmOverloads constructor(
             init {
                 val configuration = parentFragment as? ConfigurationFragment
                 val lightningButton = binding.aNodeDelay
-                val speedButton = binding.profileSpeedometer
                 card.setOnClickListener {
                     if (select) (requireActivity() as SelectCallback).returnProfile(entity.id)
                     else selectProfile(entity)
@@ -2918,15 +2898,8 @@ class ConfigurationFragment @JvmOverloads constructor(
                 binding.profileStatus.setOnClickListener {
                     if (entity.status == 3) alert(entity.error ?: getString(R.string.unavailable)).tryToShow()
                 }
-                binding.profileLeaf.setOnClickListener { configuration?.showIPQualityForProfile(entity.id) }
-                speedButton.setOnClickListener {
-                    speedButton.playGreenPulse()
-                    configuration?.startSpeedTestForProfile(entity.id, nodeSpeedTestStreams(false))
-                }
-                speedButton.setOnLongClickListener {
-                    speedButton.playGreenPulse()
-                    configuration?.startSpeedTestForProfile(entity.id, nodeSpeedTestStreams(true))
-                    true
+                visuals.setOnSpeedTest { streams ->
+                    configuration?.startSpeedTestForProfile(entity.id, streams)
                 }
                 lightningButton.setOnClickListener {
                     lightningButton.playGreenPulse()
@@ -2997,11 +2970,8 @@ class ConfigurationFragment @JvmOverloads constructor(
                 visuals.bindActions(
                     visible = !select, editable = editable, shareable = shareable(entity),
                     pending = pf.nodeLatencyTickets.containsKey(entity.id) || preferredTestResults.isPending(entity.id),
-                    latencyEnabled = actions.latencyEnabled,
-                )
-                visuals.bindDiagnostics(
-                    !select && actions.qualityVisible, !select && actions.speedVisible,
-                    pf.qualityTier(entity.id), if (actions.speedVisible) pf.speedDisplayFor(entity.id) else null,
+                    diagnostics = actions,
+                    rates = if (actions.speedVisible) pf.speedDisplayFor(entity.id) else null,
                 )
                 visuals.bindSelection(selected, adapter?.outlined == true)
             }
@@ -3078,8 +3048,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                 val actions = diagnostics(id)
                 val editable = !locked(id)
                 showUpwardActionMenu(anchor, listOf(
-                    UpwardAction(R.id.action_ip_quality, getString(R.string.profile_leaf_description),
-                        R.drawable.ic_profile_leaf_outline, actions.qualityVisible),
                     UpwardAction(R.id.action_speed_test, getString(R.string.profile_speedometer_description),
                         R.drawable.ic_profile_speedometer_outline, actions.speedVisible),
                     UpwardAction(R.id.action_edit, getString(R.string.edit), R.drawable.ic_profile_edit_outline, editable),
@@ -3088,7 +3056,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                 )) { actionId ->
                     val current = adapter?.configurationList?.get(id) ?: return@showUpwardActionMenu
                     when (actionId) {
-                        R.id.action_ip_quality -> (parentFragment as? ConfigurationFragment)?.showIPQualityForProfile(id)
                         R.id.action_speed_test -> (parentFragment as? ConfigurationFragment)
                             ?.startSpeedTestForProfile(id, nodeSpeedTestStreams(false))
                         R.id.action_edit -> editProfile(current)

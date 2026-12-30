@@ -25,6 +25,16 @@ class SessionTrafficUiContractTest {
     }
 
     @Test
+    fun liveRatesUpdateTheDashboardWithoutFeedingNodeCards() {
+        val fragment = projectFile("src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt")
+        val update = fragment.substringAfter("fun updateDashboardSpeed(").substringBefore("private fun renderTraffic(")
+        assertTrue(update.contains("renderTraffic(ui, txRate, rxRate, txTotal, rxTotal)"))
+        assertFalse(update.contains("adapter."))
+        assertFalse(fragment.contains("nodeRates"))
+        assertTrue(fragment.contains("speedTestRows[profileId] ?: return null"))
+    }
+
+    @Test
     fun connectionPanelOwnsSingleLineSessionTotals() {
         val layout = projectFile("src/main/res/layout/layout_group_list.xml")
         val fragment = projectFile("src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt")

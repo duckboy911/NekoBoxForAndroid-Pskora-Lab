@@ -14,18 +14,20 @@ class NodeDiagnosticPolicyTest {
         assertTrue(nodeDiagnosticActions(BaseService.State.Stopping, 7, 7, 0).latencyEnabled)
     }
 
-    @Test fun qualityAndSpeedRequireConnectedSelectedActiveNode() {
+    @Test fun speedRequiresTheConnectedRuntimeNode() {
         val active = nodeDiagnosticActions(BaseService.State.Connected, 7, 7, 7)
-        assertTrue(active.qualityVisible)
         assertTrue(active.speedVisible)
         val inactive = nodeDiagnosticActions(BaseService.State.Connected, 8, 7, 7)
-        assertFalse(inactive.qualityVisible)
         assertFalse(inactive.speedVisible)
+        assertFalse(nodeDiagnosticActions(BaseService.State.Connected, 0, 7, 0).speedVisible)
+        for (state in listOf(BaseService.State.Stopped, BaseService.State.Idle,
+            BaseService.State.Connecting, BaseService.State.Stopping)) {
+            assertFalse(nodeDiagnosticActions(state, 7, 7, 7).speedVisible)
+        }
     }
 
     @Test fun currentRuntimeNodeRemainsActiveWhenSelectionSnapshotLags() {
         val active = nodeDiagnosticActions(BaseService.State.Connected, 7, 8, 7)
-        assertTrue(active.qualityVisible)
         assertTrue(active.speedVisible)
     }
 
@@ -37,7 +39,6 @@ class NodeDiagnosticPolicyTest {
             currentProfileId = 100,
             activePreferredLeafId = 9,
         )
-        assertTrue(active.qualityVisible)
         assertTrue(active.speedVisible)
     }
 }

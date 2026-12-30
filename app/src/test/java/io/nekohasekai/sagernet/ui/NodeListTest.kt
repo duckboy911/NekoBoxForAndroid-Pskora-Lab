@@ -50,11 +50,18 @@ class NodeListTest {
     }
 
     @Test
-    fun onlyAnExistingRegionalIndicatorPairCanBeSeparatedFromTheTitle() {
-        val pair = "\uD83C\uDDEF\uD83C\uDDF5"
-        assertEquals(4, nodeFlagLength("$pair Tokyo"))
-        assertEquals(0, nodeFlagLength(pair))
-        assertEquals(0, nodeFlagLength("\uD83C\uDDEF Tokyo"))
-        assertEquals(0, nodeFlagLength("Tokyo"))
+    fun titleHidesOnlyTheDividerImmediatelyAfterALeadingFlag() {
+        for (divider in listOf(" | ", "｜", " │", "┃ ", "丨", " || ")) {
+            assertEquals("🇭🇰 香港 01 | IPLC", nodeDisplayTitle("🇭🇰${divider}香港 01 | IPLC"))
+        }
+        assertEquals("🇯🇵\uFE0F Tokyo", nodeDisplayTitle("🇯🇵\uFE0F | Tokyo"))
+    }
+
+    @Test
+    fun titlesWithoutAnInitialFlagAndDividerStayIntact() {
+        for (name in listOf("", "🇯🇵", "🇯🇵 Tokyo", "🇯🇵東京 | 01", "Tokyo | 01",
+            "\uD83C\uDDEF | Tokyo", "US 🇺🇸 | West", "🏳️‍🌈 | 02")) {
+            assertEquals(name, nodeDisplayTitle(name))
+        }
     }
 }

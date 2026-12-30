@@ -22,6 +22,7 @@ import io.nekohasekai.sagernet.databinding.LayoutShareBinding
 import io.nekohasekai.sagernet.databinding.LayoutShareClientBinding
 import io.nekohasekai.sagernet.utils.ClashConnections
 import io.nekohasekai.sagernet.utils.LanAddressProvider
+import io.nekohasekai.sagernet.utils.LanAddresses
 import io.nekohasekai.sagernet.utils.ShareToggle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,7 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
     private data class ClientReport(val status: String, val sources: Map<String, Int> = emptyMap())
 
     private var binding: LayoutShareBinding? = null
+    private var addresses: LanAddresses? = null
     private var wifiAddress: String? = null
     private var hotspotAddress: String? = null
     private var applying = false
@@ -77,8 +79,11 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
     override fun onResume() {
         super.onResume()
         polling?.cancel()
+        val appContext = requireContext().applicationContext
         polling = viewLifecycleOwner.lifecycleScope.launch {
             while (true) {
+                // Network enumeration uses Binder and system calls. Never run it while inflating a tab.
+                addresses = withContext(Dispatchers.IO) { LanAddressProvider.current(appContext) }
                 refresh()
                 if (running) {
                     val clients = connectedClients()
@@ -98,6 +103,7 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
 
     override fun onDestroyView() {
         binding = null
+        addresses = null
         displayedClients = null
         super.onDestroyView()
     }
@@ -213,13 +219,12 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
     private fun refresh() {
         val controls = binding ?: return
         val context = controls.root.context
-        val addresses = LanAddressProvider.current(context)
         val port = DataStore.mixedPort
-        wifiAddress = addresses.wifiIpv4?.let { "$it:$port" }
-        hotspotAddress = addresses.hotspotRouterIpv4?.let { "$it:$port" }
+        wifiAddress = addresses?.wifiIpv4?.let { "$it:$port" }
+        hotspotAddress = addresses?.hotspotRouterIpv4?.let { "$it:$port" }
         if (!DataStore.serviceState.started) applying = false
         val configured = DataStore.allowAccess
-        val live = running
+        val live = configured && DataStore.serviceState.connected && !applying
         val color = ContextCompat.getColor(context, if (live) R.color.a_good else R.color.a_muted)
         if (controls.shareStateIcon.imageTintList?.defaultColor != color) {
             controls.shareRing.setCardBackgroundColor(ColorUtils.setAlphaComponent(color, 28))
@@ -241,14 +246,16 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
             configured -> "等待连接"
             else -> "已停止"
         }
-        controls.shareAuthSummary.text = if (DataStore.shareAuthEnabled) {
+        val authEnabled = DataStore.shareAuthEnabled
+        controls.shareAuthSummary.text = if (authEnabled) {
             "账号 ${DataStore.mixedUsername}"
         } else {
             "无账号与密码"
         }
-        controls.shareAuthState.text = if (DataStore.shareAuthEnabled) "开启" else "关闭"
-        controls.wifiAddress.text = wifiAddress ?: "未检测到"
-        controls.hotspotAddress.text = hotspotAddress ?: "未检测到"
+        controls.shareAuthState.text = if (authEnabled) "开启" else "关闭"
+        val placeholder = if (addresses == null) "…" else "未检测到"
+        controls.wifiAddress.text = wifiAddress ?: placeholder
+        controls.hotspotAddress.text = hotspotAddress ?: placeholder
         controls.copyWifi.isEnabled = wifiAddress != null
         controls.copyHotspot.isEnabled = hotspotAddress != null
         if (!live) {

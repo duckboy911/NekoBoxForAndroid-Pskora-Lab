@@ -14,7 +14,7 @@ import io.nekohasekai.sagernet.databinding.LayoutProfileBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColour
 
-/** Shared visuals only. The ordinary profile and a preferred source retain distinct actions. */
+/** Shared presentation and gestures. Each list chooses the profile that owns the speed test. */
 internal class NodeCard(private val binding: LayoutProfileBinding, private val grid: Boolean) {
     private val card = binding.root
     private val ink = card.context.getColour(R.color.a_ink)
@@ -37,7 +37,7 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         profileType.background = badge
         aNodePulse.setColorFilter(accent)
         if (grid) {
-            profileRates.orientation = LinearLayout.VERTICAL
+            profileDiagnostics.orientation = LinearLayout.VERTICAL
             for (rate in listOf(profileUploadSpeed, profileDownloadSpeed)) {
                 rate.updateLayoutParams<LinearLayout.LayoutParams> {
                     width = LinearLayout.LayoutParams.MATCH_PARENT
@@ -50,9 +50,7 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
             }
             profileName.textSize = 15f
             profileName.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                startToEnd = ConstraintLayout.LayoutParams.UNSET
                 endToStart = ConstraintLayout.LayoutParams.UNSET
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
                 endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
                 topMargin = dp2px(46)
                 marginStart = dp2px(if (widthDp < 390) 11 else 14)
@@ -72,12 +70,6 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
             for (button in listOf(edit, share, remove)) {
                 button.updateLayoutParams<LinearLayout.LayoutParams> { width = dp2px(buttonWidth) }
             }
-            if (widthDp < 357) {
-                aNodeMeta.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                    startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                    marginStart = dp2px(14)
-                }
-            }
         }
         if (widthDp < 393) {
             profileName.textSize = if (widthDp < 357) 14f else 15f
@@ -88,10 +80,7 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
     }
 
     fun bindTitle(profile: ProxyEntity?, name: String) = with(binding) {
-        val flagLength = nodeFlagLength(name)
-        aNodeFlag.isVisible = flagLength > 0
-        aNodeFlag.text = name.take(flagLength)
-        profileName.text = if (flagLength == 0) name else name.drop(flagLength).trimStart()
+        profileName.text = nodeDisplayTitle(name)
         profileType.isVisible = profile != null
         if (profile == null) return@with
         profileType.text = profile.displayType()
@@ -109,22 +98,38 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         badge.setColor(card.context.getColour(fill))
     }
 
+    fun setOnSpeedTest(start: (streams: Int) -> Unit) = with(binding.profileSpeedometer) {
+        setOnClickListener {
+            it.playGreenPulse()
+            start(nodeSpeedTestStreams(longPress = false))
+        }
+        setOnLongClickListener {
+            it.playGreenPulse()
+            start(nodeSpeedTestStreams(longPress = true))
+            true
+        }
+    }
+
     fun bindActions(
         visible: Boolean,
         editable: Boolean,
         shareable: Boolean,
         pending: Boolean,
-        latencyEnabled: Boolean = true,
+        diagnostics: NodeDiagnosticActions,
+        rates: Pair<String, String>? = null,
     ) = with(binding) {
+        val showSpeed = visible && diagnostics.speedVisible
+        profileSpeedometer.isVisible = showSpeed
+        bindRates(if (showSpeed) rates else null)
         if (grid) {
-            val top = dp2px(if (visible || aNodeFlag.isVisible) 46 else 11)
+            val top = dp2px(if (visible) 46 else 11)
             if ((profileName.layoutParams as ConstraintLayout.LayoutParams).topMargin != top) {
                 profileName.updateLayoutParams<ConstraintLayout.LayoutParams> { topMargin = top }
             }
         }
         aNodeActions.isVisible = visible
         aNodeDelay.isVisible = visible
-        aNodeDelay.isEnabled = latencyEnabled && !pending
+        aNodeDelay.isEnabled = diagnostics.latencyEnabled && !pending
         aNodePulse.isVisible = !pending
         aNodeProgress.isVisible = visible && pending
         val label = if (pending) R.string.a_node_latency_busy else R.string.a_node_latency_test
@@ -139,27 +144,18 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         remove.alpha = edit.alpha
     }
 
-    fun bindDiagnostics(quality: Boolean, speed: Boolean, tier: String?, rates: Pair<String, String>?) = with(binding) {
-        profileLeaf.isVisible = !grid && quality
-        profileSpeedometer.isVisible = !grid && speed
-        profileLeaf.setColorFilter(card.context.getColour(when (tier) {
-            "green" -> R.color.a_good
-            "yellow" -> R.color.material_amber_700
-            "red" -> R.color.a_bad
-            else -> R.color.a_muted
-        }))
+    private fun bindRates(rates: Pair<String, String>?) = with(binding) {
         fun TextView.renderRate(label: Int, rate: String?) {
             val value = rate.orEmpty()
             if (text != value) {
                 text = value
                 contentDescription = "${context.getString(label)} $value"
             }
-            isVisible = speed && value.isNotEmpty()
+            isVisible = value.isNotEmpty()
         }
         profileUploadSpeed.renderRate(R.string.profile_upload_speed_description, rates?.first)
         profileDownloadSpeed.renderRate(R.string.profile_download_speed_description, rates?.second)
-        profileDiagnostics.isVisible = profileLeaf.isVisible || profileSpeedometer.isVisible ||
-                profileUploadSpeed.isVisible || profileDownloadSpeed.isVisible
+        profileDiagnostics.isVisible = profileUploadSpeed.isVisible || profileDownloadSpeed.isVisible
     }
 
     fun bindSelection(selected: Boolean, outlined: Boolean) {

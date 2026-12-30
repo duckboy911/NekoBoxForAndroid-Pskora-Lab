@@ -89,26 +89,31 @@ class MainActivity : ThemedActivity(),
     private val connectionTestResult get() = dashboardHealth.result
     private var upload: Long? = null
     private var download: Long? = null
-    private fun targetProfile(): Long = if (DataStore.serviceState.started && DataStore.currentProfile > 0)
-        DataStore.currentProfile else DataStore.selectedProxy
 
-    private fun refreshVpnStrip() {
-        val target = targetProfile()
+    private fun targetProfile(): Long {
+        val current = if (DataStore.serviceState.started) DataStore.currentProfile else 0L
+        return if (current > 0L) current else DataStore.selectedProxy
+    }
+
+    private fun refreshVpnStrip(target: Long = targetProfile()) {
         if (metricsTarget != target) {
             metricsTarget = target
             metricsGeneration++
             upload = null
             download = null
+            binding.vpnNodeName.text = ""
         }
         dashboardHealth.serviceChanged(target, DataStore.serviceState.connected)
         if (!binding.vpnPanel.isVisible) return
         val generation = metricsGeneration
-        binding.vpnNodeName.text = getString(R.string.a_loading_profile)
+        if (binding.vpnNodeName.text.isEmpty()) binding.vpnNodeName.setText(R.string.a_loading_profile)
         lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) {
                 ProfileManager.getProfile(target)?.displayName() ?: getString(R.string.a_no_profile)
             }
-            if (generation == metricsGeneration && target == targetProfile()) binding.vpnNodeName.text = name
+            if (generation == metricsGeneration && binding.vpnNodeName.text != name && target == targetProfile()) {
+                binding.vpnNodeName.text = name
+            }
         }
         renderVpnMetrics()
     }
@@ -247,6 +252,7 @@ class MainActivity : ThemedActivity(),
         onBackPressedDispatcher.addCallback {
             when {
                 binding.drawerLayout.isDrawerVisible(navigation) -> binding.drawerLayout.closeDrawers()
+                binding.bottomNavigation.cancelPendingSelection() -> Unit
                 currentMainFragment is ConfigurationFragment -> moveTaskToBack(true)
                 else -> displayFragmentWithId(R.id.nav_configuration)
             }
@@ -309,6 +315,11 @@ class MainActivity : ThemedActivity(),
         if (DataStore.hideFromRecentApps) {
             applyHideFromRecentApps(DataStore.hideFromRecentApps)
         }
+    }
+
+    override fun onPause() {
+        binding.bottomNavigation.cancelPendingSelection()
+        super.onPause()
     }
 
     override fun onPostResume() {
@@ -520,24 +531,27 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        if (item.isChecked) binding.drawerLayout.closeDrawers() else {
-            return displayFragmentWithId(item.itemId)
-        }
+        if (!item.isChecked) return displayFragmentWithId(item.itemId)
+        binding.bottomNavigation.cancelPendingSelection()
+        binding.drawerLayout.closeDrawers()
         return true
     }
 
 
     @SuppressLint("CommitTransaction")
     fun displayFragment(fragment: ToolbarFragment) {
+        binding.bottomNavigation.cancelPendingSelection()
         currentMainFragment = fragment
         supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
             .replace(R.id.fragment_holder, fragment)
             .runOnCommit {
                 if (currentMainFragment === fragment) ViewCompat.requestApplyInsets(binding.root)
             }
             .commitAllowingStateLoss()
-        binding.drawerLayout.closeDrawers()
-        syncMainControls(fragment, showWhenConnected = false, animate = true)
+        if (binding.drawerLayout.isDrawerVisible(navigation)) binding.drawerLayout.closeDrawers()
+        // Moving between non-home tabs leaves the same VPN panel on screen.
+        if (selectPage(fragment)) refreshVpnStrip()
     }
 
     private var connectionWatchdog: kotlinx.coroutines.Job? = null
@@ -629,12 +643,8 @@ class MainActivity : ThemedActivity(),
         }
     }
 
-    private fun syncMainControls(
-        fragment: Any? = currentMainFragment
-            ?: supportFragmentManager.findFragmentById(R.id.fragment_holder),
-        showWhenConnected: Boolean,
-        animate: Boolean,
-    ) {
+    /** Returns whether navigation changed the VPN panel's visibility. */
+    private fun selectPage(fragment: ToolbarFragment?): Boolean {
         val selected = when (fragment) {
             is ConfigurationFragment -> R.id.bottom_home
             is RouteFragment -> R.id.bottom_route
@@ -644,13 +654,22 @@ class MainActivity : ThemedActivity(),
         }
         binding.bottomNavigation.select(selected)
         val showStrip = selected != R.id.bottom_home
-        if (binding.vpnPanel.isVisible != showStrip) {
-            binding.vpnPanel.isVisible = showStrip
-            binding.navFade.isVisible = !showStrip
-            binding.fragmentHolder.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-                bottomMargin = if (showStrip) stripInset else 0
-            }
+        if (binding.vpnPanel.isVisible == showStrip) return false
+        binding.vpnPanel.isVisible = showStrip
+        binding.navFade.isVisible = !showStrip
+        binding.fragmentHolder.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+            bottomMargin = if (showStrip) stripInset else 0
         }
+        return true
+    }
+
+    private fun syncMainControls(
+        fragment: ToolbarFragment? = currentMainFragment
+            ?: supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment,
+        showWhenConnected: Boolean,
+        animate: Boolean,
+    ) {
+        selectPage(fragment)
         refreshVpnStrip()
         binding.stats.useExternalScrollDriver = false
         binding.stats.syncMainControls(
@@ -773,14 +792,15 @@ class MainActivity : ThemedActivity(),
     // may NOT called when app is in background
     // ONLY do UI update here, write DB in bg process
     override fun cbSpeedUpdate(stats: SpeedDisplayData) {
-        if (metricsTarget != targetProfile()) refreshVpnStrip()
+        val target = targetProfile()
+        if (metricsTarget != target) refreshVpnStrip(target)
         if (DataStore.serviceState.connected) {
             upload = stats.txRateProxy; download = stats.rxRateProxy
             renderVpnMetrics()
         }
         binding.stats.updateSpeed(stats.txRateProxy, stats.rxRateProxy)
         (currentMainFragment as? ConfigurationFragment)?.updateDashboardSpeed(
-            targetProfile(),
+            target,
             stats.txRateProxy,
             stats.rxRateProxy,
             stats.txTotal,

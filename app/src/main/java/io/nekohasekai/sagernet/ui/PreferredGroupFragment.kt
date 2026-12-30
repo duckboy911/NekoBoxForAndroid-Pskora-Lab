@@ -91,41 +91,25 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                 else -> requireContext().getColorAttr(android.R.attr.textColorSecondary)
             })
             val ownerId = owner?.id ?: 0L
-            val ownerActions = nodeDiagnosticActions(
+            // A live member displays the test, but the preferred container owns the connection.
+            val actions = nodeDiagnosticActions(
                 DataStore.serviceState,
-                ownerId,
+                if (node?.id in activeMemberIds) ownerId else 0L,
                 DataStore.selectedProxy,
                 DataStore.currentProfile,
             )
-            val isRuntimeMember = node?.id in activeMemberIds
-            val qualityVisible = ownerActions.qualityVisible && isRuntimeMember
-            val speedVisible = ownerActions.speedVisible && isRuntimeMember
             val parent = parentFragment as? ConfigurationFragment
             holder.visuals.bindActions(
                 visible = node != null && !selecting,
                 editable = node != null && !memberLocked(node.id),
                 shareable = true,
                 pending = node != null && preferredTestResults.isPending(node.id),
-                latencyEnabled = ownerActions.latencyEnabled,
+                diagnostics = actions,
+                rates = if (actions.speedVisible) parent?.speedDisplayFor(ownerId) else null,
             )
-            holder.visuals.bindDiagnostics(
-                qualityVisible && !selecting, speedVisible && !selecting,
-                parent?.qualityTier(ownerId), if (speedVisible) parent?.speedDisplayFor(ownerId) else null,
-            )
-            holder.visuals.bindSelection(isRuntimeMember && ownerActions.speedVisible, DataStore.profileCardStyle == 1)
-            holder.leaf.setOnClickListener {
-                (parentFragment as? ConfigurationFragment)?.showIPQualityForProfile(ownerId)
-            }
-            holder.speed.setOnClickListener {
-                holder.speed.playGreenPulse()
-                (parentFragment as? ConfigurationFragment)
-                    ?.startSpeedTestForProfile(ownerId, nodeSpeedTestStreams(false))
-            }
-            holder.speed.setOnLongClickListener {
-                holder.speed.playGreenPulse()
-                (parentFragment as? ConfigurationFragment)
-                    ?.startSpeedTestForProfile(ownerId, nodeSpeedTestStreams(true))
-                true
+            holder.visuals.bindSelection(actions.speedVisible, DataStore.profileCardStyle == 1)
+            holder.visuals.setOnSpeedTest { streams ->
+                parent?.startSpeedTestForProfile(ownerId, streams)
             }
             holder.lightning.setOnClickListener {
                 holder.lightning.playGreenPulse()
@@ -146,7 +130,7 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                 node?.let { showDoubleColumnMenu(anchor, it) }
             }
             holder.menu.setOnLongClickListener {
-                if (!speedVisible) return@setOnLongClickListener false
+                if (!actions.speedVisible) return@setOnLongClickListener false
                 holder.menu.playGreenPulse()
                 (parentFragment as? ConfigurationFragment)
                     ?.startSpeedTestForProfile(ownerId, nodeSpeedTestStreams(true))
@@ -162,8 +146,6 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
         val sourceGroup = binding.profileSourceGroup
         val type = binding.profileType
         val health = binding.profileStatus
-        val leaf = binding.profileLeaf
-        val speed = binding.profileSpeedometer
         val lightning = binding.aNodeDelay
         val menu = binding.doubleColumnMenu
     }
@@ -339,8 +321,6 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
         showUpwardActionMenu(
             anchor,
             listOf(
-                UpwardAction(R.id.action_ip_quality, getString(R.string.profile_leaf_description),
-                    R.drawable.ic_profile_leaf_outline, active && actions.qualityVisible),
                 UpwardAction(R.id.action_speed_test, getString(R.string.profile_speedometer_description),
                     R.drawable.ic_profile_speedometer_outline, active && actions.speedVisible),
                 UpwardAction(R.id.action_edit, getString(R.string.edit), R.drawable.ic_profile_edit_outline, editable),
@@ -349,8 +329,6 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             ),
         ) { actionId ->
             when (actionId) {
-                R.id.action_ip_quality -> (parentFragment as? ConfigurationFragment)
-                    ?.showIPQualityForProfile(ownerId)
                 R.id.action_speed_test -> (parentFragment as? ConfigurationFragment)
                     ?.startSpeedTestForProfile(ownerId, nodeSpeedTestStreams(false))
                 R.id.action_edit -> sourceAction(node, R.id.edit)

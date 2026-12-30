@@ -43,9 +43,8 @@
     <string name="profile_more_actions_description">更多节点操作</string>
     <string name="profile_preferred_group_description">引用的优选分组</string>
     <string name="profile_latency_description">节点延迟</string>
-    <string name="profile_upload_speed_description">实时上传速度</string>
-    <string name="profile_download_speed_description">实时下载速度</string>
-    <string name="profile_leaf_description">检测 IP 质量</string>
+    <string name="profile_upload_speed_description">上传速度</string>
+    <string name="profile_download_speed_description">下载速度</string>
     <string name="profile_speedometer_description">节点速度测试</string>
     <string name="profile_lightning_description">单独测试节点延迟</string>
     <string name="ip_quality_dialog_title">IP 质量检测</string>

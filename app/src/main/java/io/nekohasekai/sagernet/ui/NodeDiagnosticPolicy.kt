@@ -4,7 +4,6 @@ import io.nekohasekai.sagernet.bg.BaseService
 
 internal data class NodeDiagnosticActions(
     val latencyEnabled: Boolean,
-    val qualityVisible: Boolean,
     val speedVisible: Boolean,
 )
 
@@ -21,7 +20,6 @@ internal fun nodeDiagnosticActions(
     val active = connected && (currentOwner || preferredLeaf)
     return NodeDiagnosticActions(
         latencyEnabled = true,
-        qualityVisible = active,
         speedVisible = active,
     )
 }

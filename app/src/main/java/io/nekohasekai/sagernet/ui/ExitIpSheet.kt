@@ -20,7 +20,6 @@ internal class ExitIpSheet(
     private val scope: CoroutineScope,
     private val profileId: Long,
     private val query: suspend () -> String,
-    private val onTier: (String) -> Unit,
 ) : HomeSheet(main) {
     private val generation = main.metricsGeneration
     private val ui = LayoutExitIpBinding.inflate(layoutInflater, sheet.sheetBody, true)
@@ -69,7 +68,6 @@ internal class ExitIpSheet(
                 if (dismissIfStale()) return@launch
                 fields.getValue(R.string.a_exit_profile).text = profile ?: context.getString(R.string.a_no_profile)
                 showReport(report)
-                onTier(report.tier)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
