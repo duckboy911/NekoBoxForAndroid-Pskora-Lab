@@ -32,7 +32,7 @@ object Theme {
     const val BLACK = 21
     const val VERDANT_MINT = 22
 
-    private fun defaultTheme() = PINK_SSR
+    private fun defaultTheme() = BLUE
 
     fun apply(context: Context) {
         context.setTheme(getTheme())

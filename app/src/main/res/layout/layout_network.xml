@@ -1,62 +1,39 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/a_pref_network_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:clipToPadding="false"
+    android:paddingStart="@dimen/lab_content_inset"
+    android:paddingTop="14dp"
+    android:paddingEnd="@dimen/lab_content_inset"
+    android:paddingBottom="16dp">
 
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:clickable="true"
-        android:focusable="true">
+    <LinearLayout style="@style/a_pref_group">
+        <LinearLayout style="@style/a_pref_row">
+            <ImageView
+                style="@style/a_pref_icon"
+                android:src="@drawable/ic_baseline_nat_24" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/stun_test"
-                    android:textAppearance="?attr/textAppearanceHeadline6" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/stun_test_summary"
-                    android:textAppearance="?attr/textAppearanceBody2"
-                    android:textColor="?android:attr/textColorSecondary" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="8dp"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/stunTest"
-                    style="@style/Widget.AppCompat.Button.Borderless"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:text="@string/start"
-                    android:textColor="?colorPrimary" />
-            </LinearLayout>
-
+            <TextView
+                style="@style/a_pref_title"
+                android:text="@string/stun_test" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
-</LinearLayout>
+        <TextView
+            style="@style/a_pref_summary"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp"
+            android:text="@string/stun_test_summary" />
+
+        <View style="@style/a_pref_divider" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/stunTest"
+            style="@style/a_pref_action"
+            android:gravity="center"
+            android:text="@string/start"
+            android:textColor="?attr/colorPrimary" />
+    </LinearLayout>
+</ScrollView>

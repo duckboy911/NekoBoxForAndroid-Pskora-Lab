@@ -1,0 +1,6 @@
+<Switch xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/switch_widget"
+    style="@style/a_pref_switch"
+    android:background="@null"
+    android:clickable="false"
+    android:focusable="false" />

@@ -36,7 +36,7 @@ internal fun showUpwardActionMenu(
     val content = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(8), dp(6), dp(8), dp(6))
-        background = AppCompatResources.getDrawable(context, R.drawable.bg_dashboard_group_menu_glass)
+        background = AppCompatResources.getDrawable(context, R.drawable.a_glass_panel)
         elevation = dp(10).toFloat()
     }
     lateinit var window: PopupWindow

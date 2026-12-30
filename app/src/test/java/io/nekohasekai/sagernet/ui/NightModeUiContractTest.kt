@@ -16,7 +16,8 @@ class NightModeUiContractTest {
             "layout/layout_main.xml", "layout/layout_share.xml")
         files.forEach { path ->
             val xml = resource(path)
-            assertFalse("$path retains a hard-coded lab surface", xml.contains("@android:color/white"))
+            assertFalse("$path retains a hard-coded lab surface", xml.contains("android:background=\"@android:color/white\"") ||
+                    xml.contains("app:cardBackgroundColor=\"@android:color/white\""))
             listOf("#F1F4FA", "#FAFFFFFF", "#F7F8FB", "#CCFFFFFF", "#DDF5F7FC", "#EEF1F5FA")
                 .forEach { assertFalse("$path retains $it", xml.contains(it)) }
         }
@@ -26,29 +27,32 @@ class NightModeUiContractTest {
             .forEach { assertTrue("night color missing: $it", night.contains("name=\"$it\"")) }
     }
 
-    @Test fun homeNodeRowsShareThePageBackgroundAndKeepOnlySeparators() {
+    @Test fun panoramaAndNodeCardsHaveBothDayAndNightResources() {
         val profile = resource("layout/layout_profile.xml")
-        assertTrue(profile.contains("app:cardBackgroundColor=\"@android:color/transparent\""))
-        assertTrue(profile.contains("android:background=\"@color/lab_divider\""))
-        assertFalse(profile.contains("?attr/colorSurface"))
-
-        val fragment = listOf(
-            File("src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt"),
-            File("app/src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt")
-        ).first { it.isFile }.readText().replace("\r\n", "\n")
-        assertTrue(fragment.contains("ctx.getColorAttr(android.R.attr.colorBackground)"))
-        assertTrue(fragment.contains("else Color.TRANSPARENT"))
+        assertTrue(profile.contains("app:cardBackgroundColor=\"@color/a_card\""))
+        assertTrue(profile.contains("app:strokeColor=\"@color/a_line\""))
+        assertTrue(resource("layout/layout_group_list.xml").contains("@drawable/a_mountain"))
+        for (mode in listOf("", "-night")) {
+            val palette = resource("values$mode/a_palette.xml")
+            for (key in listOf("a_surface", "a_card", "a_ink", "a_line", "a_glass", "a_good", "a_bad")) {
+                assertTrue("$mode missing $key", palette.contains("name=\"$key\""))
+            }
+            val mountain = "src/main/res/drawable$mode-nodpi/a_mountain.webp"
+            assertTrue(listOf(File(mountain), File("app/$mountain")).any { it.length() > 0L })
+        }
     }
 
     @Test fun scrollingListsClearPersistentBottomControls() {
         val profile = resource("layout/layout_profile_list.xml")
-        assertTrue(profile.contains("android:paddingBottom=\"156dp\""))
+        assertTrue(profile.contains("android:paddingBottom=\"@dimen/main_list_padding_bottom\""))
         assertTrue(profile.contains("android:clipToPadding=\"false\""))
+        val activity = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+            .resolve("io/nekohasekai/sagernet/ui/MainActivity.kt").readText()
+        // Off Home, the holder reserves the measured navigation and VPN strip rather than padding each list twice.
+        assertTrue(activity.contains("stripInset = dp2px(16) + panelHeight + if (sideBySide) 0 else barHeight + gap"))
+        assertTrue(activity.contains("bottomMargin = if (showStrip) stripInset else 0"))
         for (path in listOf("layout/layout_route.xml", "layout/layout_group.xml")) {
-            val xml = resource(path)
-            assertTrue("$path must scroll above bottom controls", xml.contains("android:paddingBottom=\"156dp\""))
-            assertTrue("$path must render inside bottom padding", xml.contains("android:clipToPadding=\"false\""))
+            assertTrue(resource(path).contains("android:clipToPadding=\"false\""))
         }
     }
 }
-

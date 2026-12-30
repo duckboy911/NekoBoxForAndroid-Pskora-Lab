@@ -1,0 +1,41 @@
+<resources>
+    <style name="a_editor_section" parent="a_pref_group">
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:padding">16dp</item>
+    </style>
+    <style name="a_editor_input" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/a_ink</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="a_editor_action" parent="a_section_mini_button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="a_editor_save" parent="Widget.MaterialComponents.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <string name="a_preferred_mode">Selection mode</string>
+    <string name="a_preferred_interval">Test interval (seconds)</string>
+    <string name="a_preferred_tolerance">Periodic test tolerance (ms; does not restrict dial order)</string>
+    <string name="a_preferred_help">Lowest latency periodically selects a faster profile. Stable fallback keeps a healthy profile and tries alternatives on dial failure. Changes apply to new connections only. Reconnect to apply source group updates. TunNet, external plugins and custom configurations require a separate connection.</string>
+    <string name="a_preferred_note">Saved as a separate group on Home. Profiles remain in their source groups.</string>
+    <string name="a_strategy">App policy</string>
+    <string name="a_strategy_name">Rule name</string>
+    <string name="a_strategy_help">Enter targets, choose an outbound and save. Rules match from top to bottom. Long press to reorder.</string>
+    <string name="a_strategy_targets">Domains include subdomains. IPv4, IPv6 and CIDR are supported. Enter one target per line. Do not mix domains and IPs in a rule.</string>
+    <string name="a_strategy_examples">example.com\nor 1.1.1.1 / 10.0.0.0/8</string>
+    <string name="a_strategy_outbound">Choose outbound</string>
+    <string name="a_strategy_outbound_help">Choose a profile, a chain or a preferred group. Preferred groups can include multiple candidates.</string>
+    <string name="a_strategy_enable">Enable this policy</string>
+    <string name="a_strategy_enable_help">New policies are off by default. You can enable them on the policy card after saving.</string>
+    <string name="a_strategy_save">Save rule</string>
+    <string name="a_strategy_advanced">Advanced editor (all options)</string>
+</resources>

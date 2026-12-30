@@ -2,13 +2,13 @@ package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
 import android.widget.*
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.databinding.LayoutPreferredGroupEditorBinding
 import androidx.lifecycle.lifecycleScope
 import androidx.activity.OnBackPressedCallback
 import kotlinx.coroutines.CancellationException
@@ -22,7 +22,9 @@ import moe.matsuri.nb4a.proxy.config.*
 
 /** Managed profile editor. Source groups stay references and expand only at build time. */
 class PreferredGroupActivity : ThemedActivity() {
-    companion object { const val EXTRA_SELECT_MODE = "select_mode" }
+    companion object {
+        const val EXTRA_SELECT_MODE = "select_mode"
+    }
     private lateinit var nameInput: EditText
     private lateinit var intervalInput: EditText
     private lateinit var toleranceInput: EditText
@@ -39,51 +41,21 @@ class PreferredGroupActivity : ThemedActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad, pad, pad)
-        }
-        val scroll = ScrollView(this).apply { addView(content) }
-        setContentView(scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(scroll)
+        val form = LayoutPreferredGroupEditorBinding.inflate(layoutInflater)
+        setCardEditor(R.string.a_preferred_group, form.root) { confirmExit() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { confirmExit() }
         })
-        content.addView(TextView(this).apply { text = "优选分组"; textSize = 24f })
-        fun input(label: String, numeric: Boolean = false) = EditText(this).also {
-            content.addView(TextView(this).apply { text = label })
-            it.hint = label
-            it.isSingleLine = true
-            it.inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
-            content.addView(it)
-        }
-        nameInput = input("名称")
-        content.addView(TextView(this).apply { text = "优选模式" })
-        modeInput = Spinner(this).apply {
-            adapter = ArrayAdapter(this@PreferredGroupActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf("最低延迟", "稳定备用"))
-        }
-        content.addView(modeInput)
-        intervalInput = input("测速周期（秒）", true)
-        toleranceInput = input("周期测速容差（毫秒；不限制拨号排序）", true)
-        membersButton = Button(this).apply { setOnClickListener { chooseMembers() } }
-        sourcesButton = Button(this).apply { setOnClickListener { chooseSources() } }
-        content.addView(membersButton)
-        content.addView(sourcesButton)
-        content.addView(TextView(this).apply {
-            text = "最低延迟：定期优选更快节点。稳定备用：当前健康时保持使用，拨号失败后尝试备用。" +
-                "切换用于新连接，已建立连接不会迁移。来源分组更新后重新连接生效。" +
-                "TunNet、外部插件和自定义配置不支持自动切换，请单独连接使用。"
-        })
-        saveButton = Button(this).apply { text = "保存"; setOnClickListener { save() } }
-        content.addView(saveButton)
-        content.addView(Button(this).apply { text = "取消"; setOnClickListener { confirmExit() } })
+        nameInput = form.editorName
+        modeInput = form.editorMode
+        modeInput.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("最低延迟", "稳定备用"))
+        intervalInput = form.editorInterval
+        toleranceInput = form.editorTolerance
+        membersButton = form.editorMembers.apply { setOnClickListener { chooseMembers() } }
+        sourcesButton = form.editorSources.apply { setOnClickListener { chooseSources() } }
+        saveButton = form.editorSave.apply { setOnClickListener { save() } }
+        form.editorCancel.setOnClickListener { confirmExit() }
         enabled(false)
         lifecycleScope.launch {
             try {
@@ -110,13 +82,12 @@ class PreferredGroupActivity : ThemedActivity() {
                 require(mode == PREFERRED_MODE_LATENCY || mode == PREFERRED_MODE_STABLE) { "未知优选模式：$mode" }
                 modeInput.setSelection(if (mode == PREFERRED_MODE_STABLE) 1 else 0)
                 loaded = true
-                content.addView(TextView(this@PreferredGroupActivity).apply {
-                    text = "保存为首页独立分组，与订阅分组平级；原节点保留在来源分组。"
-                })
+                form.editorNote.isVisible = true
                 updateCounts()
                 enabled(true)
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { errorDialog(e.message ?: "加载失败") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { errorDialog(e.message ?: "加载失败") }
         }
     }
 
@@ -192,8 +163,9 @@ class PreferredGroupActivity : ThemedActivity() {
                             }
                         }
                     }
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { errorDialog(e.message ?: "读取分组失败") }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) { errorDialog(e.message ?: "读取分组失败") }
             }
         }
         fun showGroups() {
@@ -277,8 +249,9 @@ class PreferredGroupActivity : ThemedActivity() {
                 // Both entry modes return the persisted Long id; select_mode callers can consume directly.
                 setResult(RESULT_OK, Intent().putExtra(ProfileSelectActivity.EXTRA_PROFILE_ID, saved.id))
                 finish()
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 enabled(true)
                 errorDialog(e.message ?: "保存失败")
             }

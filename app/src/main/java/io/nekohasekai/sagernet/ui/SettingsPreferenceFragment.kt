@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.DialogInterface
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -25,7 +26,7 @@ import androidx.appcompat.widget.SwitchCompat
 import com.google.android.material.textfield.TextInputEditText
 import java.io.File
 
-class SettingsPreferenceFragment : PreferenceFragmentCompat() {
+class SettingsPreferenceFragment : CardPreferenceFragment() {
 
     private lateinit var isProxyApps: SwitchPreference
 
@@ -36,20 +37,10 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         super.onViewCreated(view, savedInstanceState)
 
         listView.layoutManager = FixedLinearLayoutManager(listView)
-        val inset = resources.getDimensionPixelSize(R.dimen.lab_content_inset)
-        listView.setPadding(inset, listView.paddingTop, inset, listView.paddingBottom)
-        listView.clipToPadding = false
-        listView.addOnChildAttachStateChangeListener(object : androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener {
-            override fun onChildViewAttachedToWindow(child: View) {
-                child.findViewById<android.widget.TextView>(android.R.id.title)?.textSize = 14f
-                child.findViewById<android.widget.TextView>(android.R.id.summary)?.textSize = 12f
-            }
-            override fun onChildViewDetachedFromWindow(child: View) {}
-        })
     }
 
-    private val reloadListener = Preference.OnPreferenceChangeListener { _, _ ->
-        needReload()
+    private val reloadListener = Preference.OnPreferenceChangeListener { pref, value ->
+        if (pref !is EditTextPreference || pref.text != value) needReload()
         true
     }
 
@@ -305,19 +296,25 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
         portField.setText(DataStore.mixedPort.toString())
         allowAccessSwitch.isChecked = DataStore.allowAccess
+        view.findViewById<View>(R.id.allowAccessRow).setOnClickListener { allowAccessSwitch.toggle() }
         usernameField.setText(DataStore.mixedUsername)
         passwordField.setText(DataStore.mixedSecret)
 
-        MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.local_proxy_settings)
             .setView(view)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
                 val port = portField.text.toString().toIntOrNull()
                 if (port == null || port !in 1..65535) {
-                    Toast.makeText(
-                        requireContext(), R.string.port_out_of_range, Toast.LENGTH_SHORT
-                    ).show()
-                    return@setPositiveButton
+                    portField.error = getString(R.string.port_out_of_range)
+                    portField.requestFocus()
+                    portField.selectAll()
+                    view.scrollTo(0, 0)
+                    return@setOnClickListener
                 }
                 DataStore.mixedPort = port
                 val sharingChanged = io.nekohasekai.sagernet.utils.ShareToggle.apply(
@@ -333,9 +330,10 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 preference.summary = localProxySummary()
                 if (sharingChanged && DataStore.serviceState.started) SagerNet.reloadService()
                 else needReload()
+                dialog.dismiss()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun clearAppCache() {

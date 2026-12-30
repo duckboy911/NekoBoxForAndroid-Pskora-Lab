@@ -1,0 +1,4 @@
+<androidx.appcompat.widget.SwitchCompat xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/a_section_switch"
+    android:layout_width="48dp"
+    android:layout_height="48dp" />

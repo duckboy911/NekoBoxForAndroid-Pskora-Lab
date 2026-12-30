@@ -31,85 +31,57 @@ class ProfileCardQualityResourcesContractTest {
         val byId = nodes.filter { it.android("id").isNotEmpty() }
             .associateBy { it.android("id").substringAfterLast('/') }
 
-        listOf("content", "content_lin", "container", "profile_name", "edit",
-            "double_column_menu", "share", "share_layer", "shareIcon", "remove",
-            "profile_address", "profile_type", "profile_status", "selected_indicator")
-            .forEach { assertNotNull("missing existing id $it", byId[it]) }
-
-        listOf("profile_upload_speed", "profile_download_speed", "profile_leaf",
-            "profile_speedometer", "profile_lightning")
-            .forEach { assertNotNull("missing new id $it", byId[it]) }
-
-        assertEquals("12sp", byId.getValue("profile_type").android("textSize"))
-        assertFalse(byId.containsKey("profile_preferred_group"))
-        assertFalse(byId.containsKey("profile_latency"))
-        assertFalse(byId.containsKey("profile_quality_controls"))
+        listOf("content", "container", "profile_name", "profile_source_group", "edit",
+            "double_column_menu", "share", "remove", "profile_address", "profile_type", "profile_status",
+            "profile_upload_speed", "profile_download_speed", "profile_leaf", "profile_speedometer",
+            "a_node_flag", "a_node_meta", "a_node_actions", "a_node_delay", "a_node_pulse", "a_node_progress")
+            .forEach { assertNotNull("missing shared id $it", byId[it]) }
+        assertEquals("11sp", byId.getValue("profile_type").android("textSize"))
         assertFalse(byId.containsKey("profile_traffic_row"))
     }
 
     @Test
-    fun compactActionsUseSmallerSingleColumnGlyphs() {
+    fun separateDiagnosticAndLatencyButtonsHaveFullTouchTargets() {
         val nodes = elements("src/main/res/layout/layout_profile.xml")
-        val byId = nodes.filter { it.android("id").isNotEmpty() }
-            .associateBy { it.android("id").substringAfterLast('/') }
-
-        listOf("edit", "share", "remove", "profile_leaf", "profile_speedometer", "profile_lightning")
-            .forEach { id -> assertTrue("$id missing", byId.containsKey(id)) }
-        listOf("edit", "share", "remove").forEach { id ->
-            assertEquals("36dp", byId.getValue(id).android("layout_width"))
-            assertEquals("36dp", byId.getValue(id).android("layout_height"))
+        val byId = nodes.associateBy { it.android("id").substringAfterLast('/') }
+        for (id in listOf("profile_leaf", "profile_speedometer", "a_node_delay")) {
+            val button = byId.getValue(id)
+            assertEquals("44dp", button.android("layout_width"))
+            assertEquals("44dp", button.android("layout_height"))
         }
-        assertEquals("9dp", byId.getValue("edit").android("padding"))
-        assertEquals("9dp", byId.getValue("share_layer").android("padding"))
-        assertEquals("9dp", byId.getValue("remove").android("padding"))
-        assertEquals("6dp", byId.getValue("profile_leaf").android("padding"))
-        assertEquals("8dp", byId.getValue("profile_speedometer").android("padding"))
-        assertEquals("@drawable/bg_speed_test_press_feedback",
-            byId.getValue("profile_speedometer").android("background"))
-        assertEquals("44dp", byId.getValue("profile_speedometer").android("layout_width"))
-        assertEquals("44dp", byId.getValue("profile_speedometer").android("layout_height"))
-        assertEquals("8dp", byId.getValue("profile_speedometer").android("padding"))
-        assertEquals("20dp", byId.getValue("profile_lightning").android("layout_width"))
-        assertEquals("20dp", byId.getValue("profile_lightning").android("layout_height"))
-        assertEquals("2dp", byId.getValue("profile_lightning").android("padding"))
+        assertEquals("@drawable/bg_speed_test_press_feedback", byId.getValue("profile_speedometer").android("background"))
+        val pulse = byId.getValue("a_node_pulse")
+        assertEquals("20dp", pulse.android("layout_width"))
+        assertEquals("20dp", pulse.android("layout_height"))
+        assertTrue(pulse.parentNode.isSameNode(byId.getValue("a_node_delay")))
+        assertTrue(text("src/main/res/layout/layout_profile.xml").contains("@drawable/a_node_pulse"))
     }
 
     @Test
-    fun metadataAndTrafficCanShrinkInsideTwoColumnCards() {
-        val layout = text("src/main/res/layout/layout_profile.xml")
-        assertTrue(layout.contains("android:id=\"@+id/profile_metadata_row\""))
-        assertFalse(layout.contains("android:id=\"@+id/profile_traffic_row\""))
-        assertTrue(layout.contains("android:id=\"@+id/profile_upload_speed\""))
-        assertTrue(layout.contains("android:id=\"@+id/profile_download_speed\""))
-        assertTrue(layout.contains("android:ellipsize=\"end\""))
-        assertTrue(layout.contains("android:layout_width=\"0dp\""))
-        assertFalse(layout.contains("android:minWidth=\"360dp\""))
-        val topStart = layout.indexOf("android:id=\"@+id/container\"")
-        val leaf = layout.indexOf("android:id=\"@+id/profile_leaf\"")
-        val speed = layout.indexOf("android:id=\"@+id/profile_speedometer\"")
-        val edit = layout.indexOf("android:id=\"@+id/edit\"")
-        assertTrue(topStart in 0 until leaf && leaf < speed && speed < edit)
-        val lightning = layout.indexOf("android:id=\"@+id/profile_lightning\"")
-        val status = layout.indexOf("android:id=\"@+id/profile_status\"")
-        assertTrue(lightning > 0 && lightning < status)
+    fun variableLengthNamesLeaveRoomForDiagnosticActions() {
+        val nodes = elements("src/main/res/layout/layout_profile.xml")
+        val byId = nodes.associateBy { it.android("id").substringAfterLast('/') }
+        assertEquals("end", byId.getValue("profile_name").android("ellipsize"))
+        assertEquals("0dp", byId.getValue("profile_name").android("layout_width"))
+        assertEquals("0dp", byId.getValue("profile_rates").android("layout_width"))
+        assertTrue(byId.getValue("profile_leaf").parentNode.isSameNode(byId.getValue("profile_diagnostics")))
+        assertTrue(byId.getValue("profile_speedometer").parentNode.isSameNode(byId.getValue("profile_diagnostics")))
+        assertFalse(nodes.any { it.android("minWidth") == "360dp" })
     }
 
     @Test
     fun qualityAssetsStylesStringsAndNightColorsExist() {
-        val dialogLayout = text("src/main/res/layout/dialog_ip_quality.xml")
-        listOf("ip_quality_dialog_title", "ip_quality_dialog_summary",
-            "ip_quality_dialog_content", "ip_quality_dialog_close").forEach { id ->
-            assertTrue("missing dialog id $id", dialogLayout.contains("@+id/$id"))
+        val sheet = text("src/main/res/layout/layout_exit_ip.xml")
+        listOf("address", "location", "score", "score_help", "details", "loading", "status", "retry").forEach { id ->
+            assertTrue("missing IP sheet id $id", sheet.contains("@+id/$id"))
         }
-        assertTrue(dialogLayout.contains("android:layout_width=\"48dp\""))
-        assertTrue(dialogLayout.contains("android:layout_height=\"48dp\""))
-        assertTrue(dialogLayout.contains("@string/ip_quality_dialog_close"))
-
-        listOf("ic_profile_leaf_outline.xml", "ic_profile_speedometer_outline.xml",
-            "ic_profile_lightning_outline.xml").forEach { file ->
+        val frame = text("src/main/res/layout/layout_home_sheet.xml")
+        assertTrue(frame.contains("@+id/sheet_close"))
+        assertTrue(frame.contains("@string/a_close"))
+        for (file in listOf("ic_profile_leaf_outline.xml", "ic_profile_speedometer_outline.xml", "a_node_pulse.xml")) {
             val vector = text("src/main/res/drawable/$file")
             assertTrue(vector.contains("<vector"))
-            assertTrue(vector.contains("android:tint=\"@color/profile_card_icon\""))
+            assertTrue(vector.contains("android:strokeColor="))
         }
         val dialog = text("src/main/res/drawable/bg_ip_quality_dialog.xml")
         assertTrue(dialog.contains("android:radius=\"24dp\""))

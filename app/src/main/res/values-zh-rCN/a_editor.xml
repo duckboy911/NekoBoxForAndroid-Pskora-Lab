@@ -1,0 +1,18 @@
+<resources>
+    <string name="a_preferred_mode">优选模式</string>
+    <string name="a_preferred_interval">测速周期（秒）</string>
+    <string name="a_preferred_tolerance">周期测速容差（毫秒；不限制拨号排序）</string>
+    <string name="a_preferred_help">最低延迟：定期优选更快节点。稳定备用：当前健康时保持使用，拨号失败后尝试备用。切换用于新连接，已建立连接不会迁移。来源分组更新后重新连接生效。TunNet、外部插件和自定义配置不支持自动切换，请单独连接使用。</string>
+    <string name="a_preferred_note">保存为首页独立分组，与订阅分组平级；原节点保留在来源分组。</string>
+    <string name="a_strategy">应用策略</string>
+    <string name="a_strategy_name">规则名称</string>
+    <string name="a_strategy_help">填写目标 → 选择节点 → 保存。规则按列表从上到下匹配；长按拖动可调整优先级。</string>
+    <string name="a_strategy_targets">域名包含子域名；IP 支持 IPv4、IPv6 和 CIDR。每行一个，同一条规则不要混合域名和 IP。</string>
+    <string name="a_strategy_examples">example.com\n或 1.1.1.1 / 10.0.0.0/8</string>
+    <string name="a_strategy_outbound">选择出口</string>
+    <string name="a_strategy_outbound_help">选择节点、链式节点或优选组作为整条策略的出口。优选组可包含多个候选节点。</string>
+    <string name="a_strategy_enable">启用此策略</string>
+    <string name="a_strategy_enable_help">新策略默认关闭；保存后也可在策略卡片上开启。</string>
+    <string name="a_strategy_save">保存规则</string>
+    <string name="a_strategy_advanced">高级编辑（原有全部选项）</string>
+</resources>

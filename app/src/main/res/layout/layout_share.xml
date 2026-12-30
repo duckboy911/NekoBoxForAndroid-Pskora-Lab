@@ -1,15 +1,244 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/lab_window_background">
-<include layout="@layout/layout_appbar"/>
-<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="156dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/lab_content_inset">
-<com.google.android.material.card.MaterialCardView android:id="@+id/share_ring" android:layout_width="64dp" android:layout_height="64dp" android:layout_gravity="center_horizontal" android:layout_marginTop="4dp" app:cardCornerRadius="32dp" app:cardElevation="0dp" app:cardBackgroundColor="@android:color/transparent" app:strokeWidth="2dp" app:strokeColor="@color/lab_ring"><ImageView android:id="@+id/share_state_icon" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@drawable/ic_share_network" android:contentDescription="共享状态"/></com.google.android.material.card.MaterialCardView>
-<TextView android:id="@+id/share_running_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="6dp" android:text="共享已关闭" android:textSize="16sp" android:textStyle="bold" android:textColor="@color/lab_text_primary"/>
-<TextView android:id="@+id/share_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textSize="11sp" android:textColor="@color/lab_text_secondary"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginBottom="6dp" android:text="共享服务" android:textSize="13sp" android:textColor="@color/lab_text_primary"/>
-<com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/lab_surface_elevated" app:cardCornerRadius="16dp" app:cardElevation="0dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="14dp" android:paddingEnd="14dp" android:orientation="vertical">
-<LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical"><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="局域网共享\nHTTP / SOCKS 混合代理" android:textSize="13sp" android:textColor="@color/lab_text_primary"/><androidx.appcompat.widget.SwitchCompat android:id="@+id/share_switch" android:layout_width="wrap_content" android:layout_height="44dp" android:contentDescription="局域网共享开关"/></LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="54dp" android:gravity="center_vertical"><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Wi-Fi IPv4 地址" android:textColor="@color/lab_text_primary" android:textSize="13sp"/><TextView android:id="@+id/wifi_address" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="未检测到" android:textColor="@color/lab_text_secondary" android:textSize="12sp"/></LinearLayout><Button android:id="@+id/copy_wifi" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="58dp" android:layout_height="44dp" android:text="复制" android:textSize="12sp"/></LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="54dp" android:gravity="center_vertical"><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="热点路由器 IPv4 地址" android:textColor="@color/lab_text_primary" android:textSize="13sp"/><TextView android:id="@+id/hotspot_address" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="未检测到" android:textColor="@color/lab_text_secondary" android:textSize="12sp"/></LinearLayout><Button android:id="@+id/copy_hotspot" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="58dp" android:layout_height="44dp" android:text="复制" android:textSize="12sp"/></LinearLayout>
-<LinearLayout android:id="@+id/share_auth_row" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true"><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="访问认证" android:textSize="13sp" android:textColor="@color/lab_text_primary"/><TextView android:id="@+id/share_auth_summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/lab_text_secondary"/></LinearLayout><TextView android:id="@+id/share_auth_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="?colorPrimary"/></LinearLayout>
-</LinearLayout></com.google.android.material.card.MaterialCardView>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginBottom="6dp" android:text="正在使用代理" android:textSize="13sp" android:textColor="@color/lab_text_primary"/>
-<com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/lab_surface_elevated" app:cardCornerRadius="16dp" app:cardElevation="0dp"><TextView android:id="@+id/share_clients" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="84dp" android:gravity="center" android:padding="@dimen/lab_content_inset" android:text="等待连接数据" android:textColor="@color/lab_text_secondary" android:textSize="12sp"/></com.google.android.material.card.MaterialCardView>
-</LinearLayout></ScrollView></LinearLayout>
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/a_surface"
+    android:orientation="vertical">
+
+    <include layout="@layout/layout_appbar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingTop="6dp"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/lab_content_inset"
+            android:paddingEnd="@dimen/lab_content_inset">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/a_card_bg"
+                android:gravity="center_vertical"
+                android:minHeight="106dp"
+                android:orientation="horizontal"
+                android:paddingStart="22dp"
+                android:paddingTop="18dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="18dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/share_ring"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_marginEnd="18dp"
+                    android:importantForAccessibility="noHideDescendants"
+                    app:cardBackgroundColor="@color/a_section_tint"
+                    app:cardCornerRadius="32dp"
+                    app:cardElevation="0dp"
+                    app:cardPreventCornerOverlap="false"
+                    app:strokeWidth="0dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/share_state_icon"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        app:srcCompat="@drawable/a_nav_share" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/share_running_state"
+                        style="@style/a_section_title"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/share_status"
+                        style="@style/a_section_detail"
+                        android:lineSpacingExtra="2dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                style="@style/a_section_heading"
+                android:text="共享服务" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/a_card_bg"
+                android:clipToOutline="true"
+                android:divider="@drawable/a_section_divider"
+                android:dividerPadding="14dp"
+                android:orientation="vertical"
+                android:showDividers="middle">
+
+                <LinearLayout
+                    android:id="@+id/share_switch_row"
+                    style="@style/a_section_row"
+                    android:background="?attr/selectableItemBackground"
+                    android:importantForAccessibility="no">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        style="@style/a_section_tile_icon"
+                        app:srcCompat="@drawable/a_nav_share" />
+
+                    <LinearLayout style="@style/a_section_column">
+                        <TextView
+                            style="@style/a_section_title"
+                            android:text="局域网共享" />
+
+                        <TextView
+                            style="@style/a_section_detail"
+                            android:text="HTTP / SOCKS 混合代理" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/share_switch"
+                        style="@style/a_section_switch"
+                        android:contentDescription="局域网共享" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/a_section_row">
+                    <androidx.appcompat.widget.AppCompatImageView
+                        style="@style/a_section_tile_icon"
+                        app:srcCompat="@drawable/a_section_wifi" />
+
+                    <LinearLayout style="@style/a_section_column">
+                        <TextView
+                            style="@style/a_section_title"
+                            android:text="Wi-Fi IPv4 地址" />
+
+                        <TextView
+                            android:id="@+id/wifi_address"
+                            style="@style/a_section_detail"
+                            android:fontFeatureSettings="tnum"
+                            android:textDirection="ltr" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/copy_wifi"
+                        style="@style/a_section_mini_button"
+                        android:contentDescription="复制 Wi-Fi IPv4 地址"
+                        android:enabled="false"
+                        android:text="@string/action_copy" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/a_section_row">
+                    <androidx.appcompat.widget.AppCompatImageView
+                        style="@style/a_section_tile_icon"
+                        app:srcCompat="@drawable/a_section_phone" />
+
+                    <LinearLayout style="@style/a_section_column">
+                        <TextView
+                            style="@style/a_section_title"
+                            android:text="热点路由器 IPv4 地址" />
+
+                        <TextView
+                            android:id="@+id/hotspot_address"
+                            style="@style/a_section_detail"
+                            android:fontFeatureSettings="tnum"
+                            android:textDirection="ltr" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/copy_hotspot"
+                        style="@style/a_section_mini_button"
+                        android:contentDescription="复制热点路由器 IPv4 地址"
+                        android:enabled="false"
+                        android:text="@string/action_copy" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/share_auth_row"
+                    style="@style/a_section_row"
+                    android:background="?attr/selectableItemBackground"
+                    android:focusable="true">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        style="@style/a_section_tile_icon"
+                        app:srcCompat="@drawable/a_section_lock" />
+
+                    <LinearLayout style="@style/a_section_column">
+                        <TextView
+                            style="@style/a_section_title"
+                            android:text="访问认证" />
+
+                        <TextView
+                            android:id="@+id/share_auth_summary"
+                            style="@style/a_section_detail" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/share_auth_state"
+                        style="@style/a_section_detail"
+                        android:layout_width="wrap_content"
+                        android:layout_marginTop="0dp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="10dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_navigation_chevron"
+                        app:tint="@color/a_muted" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                style="@style/a_section_heading"
+                android:text="正在使用代理" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/a_card_bg"
+                android:divider="@drawable/a_section_divider"
+                android:dividerPadding="14dp"
+                android:orientation="vertical"
+                android:showDividers="middle">
+
+                <LinearLayout
+                    android:id="@+id/share_client_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@drawable/a_section_divider"
+                    android:dividerPadding="14dp"
+                    android:orientation="vertical"
+                    android:showDividers="middle"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    style="@style/a_section_row"
+                    android:minHeight="50dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/share_clients_icon"
+                        style="@style/a_section_tile_icon"
+                        app:srcCompat="@drawable/a_section_pc" />
+
+                    <TextView
+                        android:id="@+id/share_clients"
+                        style="@style/a_section_detail"
+                        android:layout_marginTop="0dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="等待连接数据" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

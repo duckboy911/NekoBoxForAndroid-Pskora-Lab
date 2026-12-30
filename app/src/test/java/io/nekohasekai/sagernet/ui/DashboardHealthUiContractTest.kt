@@ -29,8 +29,10 @@ class DashboardHealthUiContractTest {
         val activity = source("MainActivity")
         val fragment = source("ConfigurationFragment")
         assertTrue(activity.contains("val tone = dashboardHealth.tone"))
-        assertTrue(fragment.contains("(activity as? MainActivity)?.dashboardHealth"))
-        assertTrue(fragment.contains("updateDashboardConnectionTest(profileId, health?.result, refreshState = false)"))
+        assertTrue(fragment.contains("val health = main.dashboardHealth"))
+        assertTrue(fragment.contains("renderDashboardTest(ui, health.result)"))
+        assertTrue(fragment.contains("tone.label(state)"))
+        assertTrue(activity.contains("tone.label(service)"))
         assertFalse(fragment.contains("Color.parseColor(if (connected)"))
     }
 
@@ -55,15 +57,17 @@ class DashboardHealthUiContractTest {
             File("src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt"),
             File("app/src/main/java/io/nekohasekai/sagernet/bg/BaseService.kt"),
         ).first { it.isFile }.readText().replace("\r\n", "\n")
-        val fragment = source("ConfigurationFragment")
+        val sheet = source("ExitIpSheet")
+        val report = source("ExitIpReport")
         assertTrue(service.contains(".put(\"error\", e.readableMessage)"))
-        assertTrue(fragment.contains("value.optString(\"error\")"))
-        assertTrue(fragment.contains("runCatching { org.json.JSONObject(json) }"))
-        assertTrue(fragment.contains("R.string.ip_quality_result_without_score"))
-        assertTrue(fragment.contains("value.optString(\"asDomain\")"))
-        assertTrue(fragment.contains("value.optString(\"ipRangeStart\")"))
-        assertTrue(fragment.contains("value.optDouble(\"humanTraffic\""))
-        assertTrue(fragment.contains("value.optBoolean(\"trafficKnown\")"))
+        assertTrue(report.contains("value.optString(\"error\")"))
+        assertTrue(sheet.contains("parseExitIpReport(query())"))
+        assertTrue(sheet.contains("generation != main.metricsGeneration"))
+        assertTrue(sheet.contains("profileId != DataStore.currentProfile"))
+        assertTrue(sheet.contains("report.score?.toString() ?: \"—\""))
+        assertTrue(sheet.contains("fields.getValue(R.string.a_exit_domain)"))
+        assertTrue(sheet.contains("fields.getValue(R.string.a_exit_range)"))
+        assertTrue(sheet.contains("fields.getValue(R.string.a_exit_traffic)"))
     }
 
     @Test fun updateShortcutUsesExistingUpdaterWithoutReplacingOtherActions() {

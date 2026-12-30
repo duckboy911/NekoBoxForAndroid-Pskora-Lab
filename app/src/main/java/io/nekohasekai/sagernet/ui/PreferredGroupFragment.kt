@@ -19,13 +19,12 @@ import androidx.recyclerview.widget.RecyclerView
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.aidl.TrafficData
-import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
-import moe.matsuri.nb4a.Protocols.getProtocolColor
+import io.nekohasekai.sagernet.databinding.LayoutProfileBinding
 
 /** Source references, not copies. A member click selects the automatic container, not that leaf. */
 class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager.Listener {
@@ -35,6 +34,7 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
         }
     }
     private val groupId get() = requireArguments().getLong("group")
+    private val selecting get() = requireArguments().getBoolean("select")
     private var owner: ProxyEntity? = null
     private var rows = emptyList<Pair<ProxyEntity?, String>>()
     private var list: RecyclerView? = null
@@ -71,24 +71,23 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
         init { setHasStableIds(true) }
         override fun getItemCount() = rows.size
         override fun getItemId(position: Int): Long = rows[position].first?.id ?: rowId(rows[position])
+        override fun getItemViewType(position: Int) = if (isDoubleColumn()) 1 else 0
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Card(
-            LayoutInflater.from(parent.context).inflate(R.layout.layout_profile, parent, false)
+            LayoutProfileBinding.inflate(LayoutInflater.from(parent.context), parent, false), viewType == 1,
         )
         override fun onBindViewHolder(holder: Card, position: Int) {
             val (node, source) = rows[position]
-            holder.name.text = node?.displayName() ?: source
-            holder.type.text = node?.displayType().orEmpty()
+            holder.visuals.bindTitle(node, node?.displayName() ?: source)
             holder.sourceGroup.text = "引用分组 · $source"
-            holder.sourceGroup.visibility = if (node == null) View.GONE else View.VISIBLE
-            holder.type.setTextColor(node?.let { requireContext().getProtocolColor(it.type) }
-                ?: requireContext().getColorAttr(android.R.attr.textColorSecondary))
+            holder.sourceGroup.isVisible = node != null
             // status/ping are the persisted test of this exact source ID. Never use owner.ping
             // or invoke urlTest on opening this page. Errors stay compact, without endpoint detail.
             holder.health.text = node?.let { preferredTestResults.numericLabel(it.id, it.status, it.ping) }.orEmpty()
+            holder.health.isVisible = holder.health.text.isNotBlank()
             holder.health.contentDescription = holder.health.text
             holder.health.setTextColor(when (node?.let { preferredTestResults.tone(it.id, it.status) }) {
-                PreferredHealthTone.HEALTHY -> requireContext().getColour(R.color.material_green_500)
-                PreferredHealthTone.UNHEALTHY -> requireContext().getColour(R.color.material_red_500)
+                PreferredHealthTone.HEALTHY -> requireContext().getColour(R.color.a_good)
+                PreferredHealthTone.UNHEALTHY -> requireContext().getColour(R.color.a_bad)
                 else -> requireContext().getColorAttr(android.R.attr.textColorSecondary)
             })
             val ownerId = owner?.id ?: 0L
@@ -101,33 +100,19 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             val isRuntimeMember = node?.id in activeMemberIds
             val qualityVisible = ownerActions.qualityVisible && isRuntimeMember
             val speedVisible = ownerActions.speedVisible && isRuntimeMember
-            holder.leaf.visibility = if (qualityVisible) View.VISIBLE else View.GONE
-            (holder.leaf as? android.widget.ImageButton)?.setColorFilter(
-                requireContext().getColour(when ((parentFragment as? ConfigurationFragment)?.qualityTier(ownerId)) {
-                    "green" -> R.color.material_green_500
-                    "yellow" -> R.color.material_amber_500
-                    "red" -> R.color.material_red_500
-                    else -> R.color.profile_card_icon
-                })
-            )
-            holder.speed.visibility = if (speedVisible) View.VISIBLE else View.GONE
             val parent = parentFragment as? ConfigurationFragment
-            val rates = if (isRuntimeMember) parent?.nodeRatesFor(ownerId) else null
-            val speedText = if (isRuntimeMember) parent?.speedDisplayFor(ownerId) else null
-            holder.uploadSpeed.text = speedText?.first ?: rates?.first?.let {
-                "↑" + android.text.format.Formatter.formatFileSize(requireContext(), it) + "/s"
-            }.orEmpty()
-            holder.downloadSpeed.text = speedText?.second ?: rates?.second?.let {
-                "↓" + android.text.format.Formatter.formatFileSize(requireContext(), it) + "/s"
-            }.orEmpty()
-            holder.uploadSpeed.visibility = if (speedVisible && holder.uploadSpeed.text.isNotEmpty()) View.VISIBLE else View.GONE
-            holder.downloadSpeed.visibility = if (speedVisible && holder.downloadSpeed.text.isNotEmpty()) View.VISIBLE else View.GONE
-            holder.lightning.visibility = if (node != null) View.VISIBLE else View.GONE
-            holder.lightning.isEnabled = ownerActions.latencyEnabled
-            holder.lightning.alpha = 1f
-            (holder.lightning as? android.widget.ImageButton)?.setColorFilter(
-                requireContext().getColorAttr(android.R.attr.textColorSecondary)
+            holder.visuals.bindActions(
+                visible = node != null && !selecting,
+                editable = node != null && !memberLocked(node.id),
+                shareable = true,
+                pending = node != null && preferredTestResults.isPending(node.id),
+                latencyEnabled = ownerActions.latencyEnabled,
             )
+            holder.visuals.bindDiagnostics(
+                qualityVisible && !selecting, speedVisible && !selecting,
+                parent?.qualityTier(ownerId), if (speedVisible) parent?.speedDisplayFor(ownerId) else null,
+            )
+            holder.visuals.bindSelection(isRuntimeMember && ownerActions.speedVisible, DataStore.profileCardStyle == 1)
             holder.leaf.setOnClickListener {
                 (parentFragment as? ConfigurationFragment)?.showIPQualityForProfile(ownerId)
             }
@@ -153,15 +138,10 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             }
             listOf(R.id.edit, R.id.share, R.id.remove).forEach { id ->
                 holder.itemView.findViewById<View>(id).apply {
-                    visibility = if (node != null && !requireArguments().getBoolean("select")) View.VISIBLE else View.GONE
                     contentDescription = when (id) { R.id.edit -> "编辑原节点（影响所有引用）"; R.id.share -> "分享原节点"; else -> "移除优选引用（保留原节点）" }
                     setOnClickListener { node?.let { sourceAction(it, id) } }
                 }
             }
-            holder.bindLayoutMode(
-                doubleColumn = isDoubleColumn(),
-                showActions = node != null && !requireArguments().getBoolean("select"),
-            )
             holder.menu.setOnClickListener { anchor ->
                 node?.let { showDoubleColumnMenu(anchor, it) }
             }
@@ -177,54 +157,21 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             holder.itemView.setOnClickListener { connect() }
         }
     }
-    private class Card(view: View) : RecyclerView.ViewHolder(view) {
-        val name: TextView = view.findViewById(R.id.profile_name)
-        val sourceGroup: TextView = view.findViewById(R.id.profile_source_group)
-        val type: TextView = view.findViewById(R.id.profile_type)
-        val health: TextView = view.findViewById(R.id.profile_status)
-        val uploadSpeed: TextView = view.findViewById(R.id.profile_upload_speed)
-        val downloadSpeed: TextView = view.findViewById(R.id.profile_download_speed)
-        val leaf: View = view.findViewById(R.id.profile_leaf)
-        val speed: View = view.findViewById(R.id.profile_speedometer)
-        val lightning: View = view.findViewById(R.id.profile_lightning)
-        val menu: View = view.findViewById(R.id.double_column_menu)
-        private val edit: View = view.findViewById(R.id.edit)
-        private val share: View = view.findViewById(R.id.share)
-        private val remove: View = view.findViewById(R.id.remove)
-        fun bindLayoutMode(doubleColumn: Boolean, showActions: Boolean) {
-            val density = itemView.resources.displayMetrics.density
-            (itemView.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
-                if (doubleColumn) {
-                    params.marginStart = (2 * density).toInt()
-                    params.marginEnd = (2 * density).toInt()
-                    params.topMargin = (2 * density).toInt()
-                    params.bottomMargin = (2 * density).toInt()
-                } else {
-                    val inset = itemView.resources.getDimensionPixelSize(R.dimen.lab_content_inset)
-                    params.marginStart = inset
-                    params.marginEnd = inset
-                    params.topMargin = (4 * density).toInt()
-                    params.bottomMargin = (4 * density).toInt()
-                }
-                itemView.layoutParams = params
-            }
-            leaf.visibility = if (!doubleColumn && leaf.visibility == View.VISIBLE) View.VISIBLE else View.GONE
-            speed.visibility = if (!doubleColumn && speed.visibility == View.VISIBLE) View.VISIBLE else View.GONE
-            edit.visibility = if (!doubleColumn && showActions) View.VISIBLE else View.GONE
-            share.visibility = if (!doubleColumn && showActions) View.VISIBLE else View.GONE
-            remove.visibility = if (!doubleColumn && showActions) View.VISIBLE else View.GONE
-            menu.visibility = if (doubleColumn && showActions) View.VISIBLE else View.GONE
-        }
-        init {
-            // Same compact separators/typography as ordinary rows. The source owns editing;
-            // container edit/delete remain in the existing upward group-tab menu.
-            menu.visibility = View.GONE
-            view.findViewById<View>(R.id.selected_indicator).visibility = View.GONE
-            (view.findViewById<TextView>(R.id.profile_address).parent as View).visibility = View.GONE
-            type.maxLines = 1
-            type.ellipsize = android.text.TextUtils.TruncateAt.END
-            view.findViewById<View>(R.id.content_lin).isFocusable = false
-        }
+    private class Card(binding: LayoutProfileBinding, grid: Boolean) : RecyclerView.ViewHolder(binding.root) {
+        val visuals = NodeCard(binding, grid)
+        val sourceGroup = binding.profileSourceGroup
+        val type = binding.profileType
+        val health = binding.profileStatus
+        val leaf = binding.profileLeaf
+        val speed = binding.profileSpeedometer
+        val lightning = binding.aNodeDelay
+        val menu = binding.doubleColumnMenu
+    }
+
+    private fun memberLocked(id: Long): Boolean {
+        val current = DataStore.currentProfile
+        val active = current == id || (owner?.id == current && id in activeMemberIds)
+        return selecting || nodeActionsLocked(DataStore.serviceState, DataStore.selectedProxy == id, active)
     }
 
     fun refreshDiagnosticCards() {
@@ -232,29 +179,27 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
     }
 
     private fun testSingleMember(profile: ProxyEntity, mode: NodeLatencyMode) {
-        val previousStatus = profile.status
-        val previousPing = profile.ping
-        val previousError = profile.error
+        val parent = parentFragment as? ConfigurationFragment ?: return
         val ticket = preferredTestResults.begin(
             profile.id,
             if (mode == NodeLatencyMode.TCP) "TCPing" else "URLTest",
         )
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+        refreshDiagnosticCards()
+        viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val testedPing = runNodeLatency(profile, mode)
-                if (!preferredTestResults.complete(profile.id, ticket, 1, testedPing)) return@launch
-                profile.ping = testedPing
-                profile.status = 1
-                profile.error = null
-                ProfileManager.updateProfile(profile)
-            } catch (e: Exception) {
-                if (!preferredTestResults.finishPending(profile.id, ticket)) return@launch
-                profile.status = previousStatus
-                profile.ping = previousPing
-                profile.error = previousError
-                ProfileManager.postUpdate(profile)
+                val ping = withContext(Dispatchers.IO) { runNodeLatency(profile, mode) }
+                if (!preferredTestResults.complete(profile.id, ticket, 1, ping)) return@launch
+                withContext(Dispatchers.IO) {
+                    parent.persistTestResult(profile.copy(status = 1, ping = ping, error = null))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A failed attempt must not erase the last successful source measurement.
+            } finally {
+                preferredTestResults.finishPending(profile.id, ticket)
+                if (list != null) refreshDiagnosticCards()
             }
-            withContext(Dispatchers.Main) { refreshDiagnosticCards() }
         }
     }
 
@@ -289,9 +234,9 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             }
             list = RecyclerView(context).also {
                 applyLayoutManager(it)
-                val horizontalPadding = dp(4)
+                val horizontalPadding = dp(12)
                 val topPadding = dp(4)
-                val bottomPadding = dp(156)
+                val bottomPadding = resources.getDimensionPixelSize(R.dimen.main_list_padding_bottom)
                 it.setPadding(horizontalPadding, topPadding, horizontalPadding, bottomPadding)
                 it.clipToPadding = false
                 it.clipChildren = false
@@ -301,6 +246,8 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
         }
 
     override fun onViewCreated(view: View, state: Bundle?) {
+        super.onViewCreated(view, state)
+        (parentFragment as? ConfigurationFragment)?.adapter?.preferredGroupFragments?.put(groupId, this)
         ProfileManager.addListener(this)
         GroupManager.addListener(this)
     }
@@ -342,6 +289,9 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
     override fun onPause() { selectionJob?.cancel(); selectionJob = null; super.onPause() }
     override fun onDestroyView() {
         generation++
+        (parentFragment as? ConfigurationFragment)?.adapter?.preferredGroupFragments?.let {
+            if (it[groupId] === this) it.remove(groupId)
+        }
         ProfileManager.removeListener(this)
         GroupManager.removeListener(this)
         list?.adapter = null
@@ -369,8 +319,9 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                     }
                     visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
                 }
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 if (ticket != generation) return@launch
                 owner = null
                 submitRows(emptyList())
@@ -381,6 +332,7 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
     private fun showDoubleColumnMenu(anchor: View, node: ProxyEntity) {
         val ownerId = owner?.id ?: 0L
         val active = node.id in activeMemberIds
+        val editable = !memberLocked(node.id)
         val actions = nodeDiagnosticActions(
             DataStore.serviceState, ownerId, DataStore.selectedProxy, DataStore.currentProfile,
         )
@@ -391,9 +343,9 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                     R.drawable.ic_profile_leaf_outline, active && actions.qualityVisible),
                 UpwardAction(R.id.action_speed_test, getString(R.string.profile_speedometer_description),
                     R.drawable.ic_profile_speedometer_outline, active && actions.speedVisible),
-                UpwardAction(R.id.action_edit, getString(R.string.edit), R.drawable.ic_profile_edit_outline),
+                UpwardAction(R.id.action_edit, getString(R.string.edit), R.drawable.ic_profile_edit_outline, editable),
                 UpwardAction(R.id.action_share, getString(R.string.share), R.drawable.ic_profile_share_outline),
-                UpwardAction(R.id.action_delete, getString(R.string.delete), R.drawable.ic_profile_delete_outline),
+                UpwardAction(R.id.action_delete, getString(R.string.delete), R.drawable.ic_profile_delete_outline, editable),
             ),
         ) { actionId ->
             when (actionId) {
@@ -409,10 +361,12 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
     }
 
     private fun sourceAction(node: ProxyEntity, action: Int) {
+        if (action != R.id.share && memberLocked(node.id)) return
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val source = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getById(node.id) }
                     ?: return@launch
+                if (action != R.id.share && memberLocked(source.id)) return@launch
                 when (action) {
                     R.id.edit -> {
                         if (source.type == ProxyEntity.TYPE_XHTTP) {
@@ -442,8 +396,9 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                         refresh()
                     }
                 }
-            } catch (e: CancellationException) { throw e }
-            catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 Toast.makeText(requireContext(), "操作失败，请刷新后重试", Toast.LENGTH_SHORT).show()
             }
         }

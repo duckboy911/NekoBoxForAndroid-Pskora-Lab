@@ -10,21 +10,23 @@ class GroupSubscriptionRowResourceTest {
         .first { it.isFile }
     private fun text(path: String) = resource(path).readText().replace("\r\n", "\n")
 
-    @Test fun groupSubscriptionRowKeepsRoundedContainerWithOnlyTopAndBottomLines() {
+    @Test fun roundedSubscriptionCardSeparatesProgressFromHeaderActions() {
         val xml = text("layout/layout_group_item.xml")
-        assertTrue(xml.contains("app:cardCornerRadius="))
-        assertTrue(xml.contains("@drawable/bg_group_subscription_row_lines"))
-        val lines = text("drawable/bg_group_subscription_row_lines.xml")
-        assertEquals(1, Regex("android:gravity=\"top\"").findAll(lines).count())
-        assertEquals(1, Regex("android:gravity=\"bottom\"").findAll(lines).count())
-        assertFalse(lines.contains("stroke"))
+        assertTrue(xml.contains("@drawable/a_card_bg"))
+        assertTrue(text("drawable/a_card_bg.xml").contains("<corners"))
+        assertTrue(xml.contains("@drawable/a_section_divider"))
+        assertTrue(xml.contains("android:showDividers=\"middle\""))
+        val footer = xml.substringAfter("@+id/group_footer")
+        for (id in listOf("group_traffic", "group_expiry", "group_usage", "subscription_update_progress")) {
+            assertTrue("Missing footer field $id", footer.contains("@+id/$id"))
+        }
+        assertFalse(footer.contains("@+id/group_name"))
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(resource("layout/layout_group_item.xml"))
-        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(resource("drawable/bg_group_subscription_row_lines.xml"))
     }
 
     @Test fun groupRowTopActionsUseOutlineVectors() {
         val xml = text("layout/layout_group_item.xml")
-        for (icon in listOf("ic_group_pin_outline", "ic_group_edit_outline", "ic_group_more_outline")) {
+        for (icon in listOf("a_section_pin", "a_section_edit", "a_section_dots")) {
             assertTrue(xml.contains("@drawable/$icon"))
             val vector = text("drawable/$icon.xml")
             assertTrue(vector.contains("android:fillColor=\"@android:color/transparent\""))

@@ -2,13 +2,12 @@ package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.databinding.LayoutSmartRouteEditorBinding
 import io.nekohasekai.sagernet.database.ProfileManager
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.RuleEntity
@@ -24,7 +23,7 @@ fun RuleEntity.canEditSimply(): Boolean =
         !domains.lineSequence().any { it.isNotBlank() && !it.startsWith("domain:") } &&
         parseSmartRouteTargets(if (domains.isNotBlank()) domains else ip).simpleModeError() == null
 
-class SmartRouteActivity : ThemedActivity(R.layout.layout_empty) {
+class SmartRouteActivity : ThemedActivity() {
     companion object {
         const val EXTRA_PRESET = "preset"
         const val EXTRA_SELECT_OUTBOUND = "select_outbound"
@@ -55,46 +54,14 @@ class SmartRouteActivity : ThemedActivity(R.layout.layout_empty) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val holder = findViewById<ViewGroup>(R.id.fragment_holder)
-        val scroll = ScrollView(this)
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = (20 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
-        }
-        holder.addView(scroll, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(holder) { view, insets ->
-            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-        androidx.core.view.ViewCompat.requestApplyInsets(holder)
-        scroll.addView(body)
-        fun label(text: String) = body.addView(TextView(this).apply { this.text = text; textSize = 16f })
-        fun button(text: String, action: () -> Unit): Button = Button(this).apply {
-            this.text = text
-            body.addView(this)
-            setOnClickListener { action() }
-        }
-        label("应用策略")
-        label("填写目标 → 选择节点 → 保存。规则按列表从上到下匹配；长按拖动可调整优先级。")
-        nameInput = EditText(this).apply { hint = "规则名称"; isSingleLine = true; body.addView(this) }
-        label("域名包含子域名；IP 支持 IPv4、IPv6 和 CIDR。每行一个，同一条规则不要混合域名和 IP。")
-        targetsInput = EditText(this).apply {
-            hint = "example.com\n或 1.1.1.1 / 10.0.0.0/8"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            minLines = 5
-            body.addView(this)
-        }
-        outboundButton = button("选择出口") { chooseOutbound() }
-        label("选择节点、链式节点或优选组作为整条策略的出口。优选组可包含多个候选节点。")
-        enabledInput = androidx.appcompat.widget.SwitchCompat(this).apply {
-            text = "启用此策略"
-            body.addView(this)
-        }
-        label("新策略默认关闭；保存后也可在策略卡片上开启。")
-        saveButton = button("保存规则") { save() }
-        button("高级编辑（原有全部选项）") {
+        val form = LayoutSmartRouteEditorBinding.inflate(layoutInflater)
+        setCardEditor(R.string.a_strategy, form.root) { onBackPressed() }
+        nameInput = form.editorName
+        targetsInput = form.editorTargets
+        outboundButton = form.editorOutbound.apply { setOnClickListener { chooseOutbound() } }
+        enabledInput = form.editorEnabled
+        saveButton = form.editorSave.apply { setOnClickListener { save() } }
+        form.editorAdvanced.setOnClickListener {
             if (loaded && !saving) {
                 if (dirty()) MaterialAlertDialogBuilder(this).setMessage("放弃未保存的简洁编辑并打开高级编辑？")
                     .setPositiveButton("继续") { _, _ -> openAdvanced() }
@@ -102,7 +69,7 @@ class SmartRouteActivity : ThemedActivity(R.layout.layout_empty) {
                 else openAdvanced()
             }
         }
-        button("取消") { onBackPressed() }
+        form.editorCancel.setOnClickListener { onBackPressed() }
         saveButton.isEnabled = false
         lifecycleScope.launch {
             val id = intent.getLongExtra(RouteSettingsActivity.EXTRA_ROUTE_ID, 0L)

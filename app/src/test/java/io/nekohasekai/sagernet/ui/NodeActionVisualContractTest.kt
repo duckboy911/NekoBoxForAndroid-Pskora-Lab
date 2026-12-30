@@ -14,17 +14,23 @@ class NodeActionVisualContractTest {
         val preferred = source("src/main/java/io/nekohasekai/sagernet/ui/PreferredGroupFragment.kt")
         assertTrue(configuration.contains("showUpwardActionMenu("))
         assertTrue(preferred.contains("showUpwardActionMenu("))
-        assertFalse(configuration.substringAfter("private fun showDoubleColumnMenu").substringBefore("private fun applySelected").contains("PopupMenu("))
+        assertFalse(configuration.substringAfter("private fun showDoubleColumnMenu").substringBefore("private fun showShareMenu").contains("PopupMenu("))
         assertFalse(preferred.substringAfter("private fun showDoubleColumnMenu").substringBefore("private fun sourceAction").contains("PopupMenu("))
     }
 
-    @Test fun lightningStaysFullyVisibleInEveryState() {
-        val configuration = source("src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt")
+    @Test fun pulseControlShowsProgressAndBothLayoutsRespectLocks() {
+        val card = source("src/main/java/io/nekohasekai/sagernet/ui/NodeCard.kt")
         val preferred = source("src/main/java/io/nekohasekai/sagernet/ui/PreferredGroupFragment.kt")
-        assertTrue(configuration.contains("lightningButton.alpha = 1f"))
-        assertTrue(preferred.contains("holder.lightning.alpha = 1f"))
-        assertTrue(configuration.contains("getColorAttr(android.R.attr.textColorSecondary)"))
-        assertTrue(preferred.contains("getColorAttr(android.R.attr.textColorSecondary)"))
+        val configuration = source("src/main/java/io/nekohasekai/sagernet/ui/ConfigurationFragment.kt")
+        assertTrue(card.contains("aNodePulse.isVisible = !pending"))
+        assertTrue(card.contains("aNodeProgress.isVisible = visible && pending"))
+        assertTrue(card.contains("edit.isEnabled = editable"))
+        assertTrue(card.contains("remove.isEnabled = editable"))
+        for (list in listOf(preferred, configuration)) {
+            assertTrue(list.contains("NodeCard(binding, grid)"))
+            assertTrue(list.contains("R.drawable.ic_profile_edit_outline, editable)"))
+            assertTrue(list.contains("R.drawable.ic_profile_delete_outline, editable)"))
+        }
     }
 
     @Test fun latencyActionDoesNotRequireHistoricalPing() {

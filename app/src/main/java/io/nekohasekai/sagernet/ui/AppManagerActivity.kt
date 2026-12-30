@@ -19,6 +19,7 @@ import androidx.annotation.UiThread
 import androidx.core.util.contains
 import androidx.core.util.set
 import androidx.core.view.ViewCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DefaultItemAnimator
@@ -194,6 +195,18 @@ class AppManagerActivity : ThemedActivity() {
         }
     }
 
+    private fun positionModeSlider(animate: Boolean) {
+        val group = binding.bypassGroup
+        val checked = group.findViewById<View>(group.checkedRadioButtonId) ?: return
+        val slider = binding.modeSlider
+        if (slider.layoutParams.width != checked.width) {
+            slider.updateLayoutParams { width = checked.width }
+        }
+        slider.animate().cancel()
+        if (animate) slider.animate().translationX(checked.left.toFloat()).setDuration(190).start()
+        else slider.translationX = checked.left.toFloat()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -220,15 +233,19 @@ class AppManagerActivity : ThemedActivity() {
         }
 
         binding.bypassGroup.check(if (DataStore.bypass) R.id.appProxyModeBypass else R.id.appProxyModeOn)
+        binding.bypassGroup.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) positionModeSlider(false)
+        }
         binding.bypassGroup.setOnCheckedChangeListener { _, checkedId ->
+            positionModeSlider(true)
             when (checkedId) {
                 R.id.appProxyModeDisable -> {
                     DataStore.proxyApps = false
                     finish()
                 }
 
-                R.id.appProxyModeOn -> DataStore.bypass = false
-                R.id.appProxyModeBypass -> DataStore.bypass = true
+                R.id.appProxyModeOn -> if (DataStore.bypass) DataStore.bypass = false
+                R.id.appProxyModeBypass -> if (!DataStore.bypass) DataStore.bypass = true
             }
         }
         binding.autoSelectProxyApps.setOnClickListener { selectProxyApp() }
@@ -237,6 +254,7 @@ class AppManagerActivity : ThemedActivity() {
         binding.list.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
         binding.list.itemAnimator = DefaultItemAnimator()
         binding.list.adapter = appsAdapter
+        binding.list.groupAsCards()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root, ListListener)
 

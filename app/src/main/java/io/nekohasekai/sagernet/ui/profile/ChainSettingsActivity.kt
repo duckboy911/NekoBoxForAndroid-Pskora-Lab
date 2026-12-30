@@ -206,14 +206,15 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>(R.layout.layout
     val selectProfileForAdd =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { (resultCode, data) ->
             if (resultCode == Activity.RESULT_OK) runOnDefaultDispatcher {
-                DataStore.dirty = true
-
                 val profile = ProfileManager.getProfile(
                     data!!.getLongExtra(
                         ProfileSelectActivity.EXTRA_PROFILE_ID, 0
                     )
                 )!!
 
+                if (replacing != 0 && proxyList.getOrNull(replacing - 1)?.id == profile.id) {
+                    return@runOnDefaultDispatcher
+                }
                 if (!testProfileAllowed(profile)) {
                     onMainDispatcher {
                         MaterialAlertDialogBuilder(this@ChainSettingsActivity).setTitle(R.string.circular_reference)
@@ -229,6 +230,7 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>(R.layout.layout
                             proxyList.add(profile)
                             configurationAdapter.notifyItemInserted(proxyList.size)
                         }
+                        DataStore.dirty = true
                     }
                 }
             }

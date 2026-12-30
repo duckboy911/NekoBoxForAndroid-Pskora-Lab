@@ -10,7 +10,9 @@ assert 'val mainTag = buildProfile(proxy, 0)' in b
 assert 'tagMap[key] = buildProfile(p, key)' in b
 activity=(r/'java/io/nekohasekai/sagernet/ui/PreferredGroupActivity.kt').read_text(encoding='utf-8')
 assert 'setResult(RESULT_OK, Intent().putExtra(ProfileSelectActivity.EXTRA_PROFILE_ID, saved.id))' in activity
-assert 'WindowInsetsCompat.Type.ime()' in activity and 'confirmExit()' in activity
+themed=(r/'java/io/nekohasekai/sagernet/ui/ThemedActivity.kt').read_text(encoding='utf-8')
+assert 'setCardEditor(R.string.a_preferred_group, form.root) { confirmExit() }' in activity
+assert 'WindowInsetsCompat.Type.ime()' in themed and 'editor.editorScroll.addView(body)' in themed
 manifest=ET.parse(r/'AndroidManifest.xml')
 assert any(a.get('{http://schemas.android.com/apk/res/android}name')=='io.nekohasekai.sagernet.ui.PreferredGroupActivity' for a in manifest.findall('.//activity'))
 backup=(r/'java/io/nekohasekai/sagernet/ui/BackupFragment.kt').read_text(encoding='utf-8')
@@ -19,5 +21,6 @@ restore = (r/'java/moe/matsuri/nb4a/proxy/config/PreferredRestoreValidation.kt')
 assert 'resolver.validate(it)' in restore
 assert 'SagerDatabase.instance.runInTransaction' in backup
 bean=(r/'java/moe/matsuri/nb4a/proxy/config/ConfigBean.java').read_text(encoding='utf-8')
-assert 'output.writeInt(3)' in bean and all(f'if (version >= {v})' in bean for v in (1, 2, 3))
+assert 'output.writeInt(4)' in bean and all(f'if (version >= {v})' in bean for v in (1, 2, 3, 4))
+assert 'preferredExcludedMemberIds.add(input.readLong())' in bean
 print('PASS integration source contracts: final route, profile paths, no duplicate leaf attribution, result Long, IME/back, Manifest, restore validation/transaction, serialization version guards')

@@ -219,9 +219,9 @@ jobs:
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/runtime-output"
-          cp "$APK" "$RUNNER_TEMP/runtime-output/NekoBoxYF-core115-validated250-arm64-release-unsigned.apk"
+          cp "$APK" "$RUNNER_TEMP/runtime-output/NekoBoxYF-A-sing-box-1.15.0-alpha.12-arm64-release-unsigned.apk"
           cp "$RUNNER_TEMP/runtime-attestation.json" "$RUNNER_TEMP/runtime-output/runtime-attestation.json"
-          (cd "$RUNNER_TEMP/runtime-output" && sha256sum NekoBoxYF-core115-validated250-arm64-release-unsigned.apk > NekoBoxYF-core115-validated250-arm64-release-unsigned.apk.sha256)
+          (cd "$RUNNER_TEMP/runtime-output" && sha256sum NekoBoxYF-A-sing-box-1.15.0-alpha.12-arm64-release-unsigned.apk > NekoBoxYF-A-sing-box-1.15.0-alpha.12-arm64-release-unsigned.apk.sha256)
           python buildScript/lib/core/verify_runtime_clean.py
           python tools/verify_maintenance_ci.py .
       - name: Upload preserved unit-test evidence
@@ -234,7 +234,7 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
-          name: NekoBoxYF-core115-validated250-arm64-unsigned
+          name: NekoBoxYF-A-sing-box-1.15.0-alpha.12-arm64-unsigned
           path: ${{ runner.temp }}/runtime-output
           if-no-files-found: error
           retention-days: 30

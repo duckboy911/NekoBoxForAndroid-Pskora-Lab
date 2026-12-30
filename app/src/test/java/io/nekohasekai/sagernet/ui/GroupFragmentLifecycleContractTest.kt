@@ -13,10 +13,11 @@ class GroupFragmentLifecycleContractTest {
 
     @Test
     fun asyncStatusBindingIsCancelledWithTheFragmentView() {
-        val bindTail = source().substringAfter("groupUser.text = subscription?.username ?: \"\"")
+        val bindTail = source().substringAfter("fun bind(group: ProxyGroup)").substringBefore("private fun bindSubscription")
 
         assertTrue(bindTail.contains("viewLifecycleOwner.lifecycleScope.launch"))
         assertTrue(bindTail.contains("withContext(Dispatchers.IO)"))
+        assertTrue(bindTail.contains("if (proxyGroup !== group) return@launch"))
         assertFalse(bindTail.contains("runOnDefaultDispatcher"))
         assertFalse(bindTail.contains("groupStatus.text = getString"))
         assertFalse(bindTail.contains("groupStatus.text = if (size == 0L) {\n                            getString"))

@@ -38,6 +38,8 @@ internal class PreferredTestResults(
     private val manualSession = java.util.UUID.randomUUID().toString()
     private val values = mutableMapOf<Long, Result>()
     private var sequence = 0L
+    @Synchronized fun isPending(id: Long): Boolean = values[id]?.status == 0
+
     @Synchronized fun begin(id: Long, kind: String): Long {
         val ticket = ++sequence
         values[id] = Result(ticket, kind, 0, 0, clock(), manualSession)

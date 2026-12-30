@@ -3,25 +3,29 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingBottom="12dp">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="应用策略"
-        android:textAppearance="?attr/textAppearanceHeadline6" />
+        style="@style/a_section_title"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:text="@string/a_strategy" />
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        style="@style/a_section_detail"
         android:layout_marginTop="8dp"
         android:text="为常用服务指定出口。预设默认关闭，配置并保存后可开启。下方全部规则从上到下匹配，长按拖动调整优先级。" />
     <io.nekohasekai.sagernet.ui.StrategyPanel
         android:id="@+id/strategy_panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp" />
+        android:layout_marginTop="12dp" />
     <com.google.android.material.button.MaterialButton
         android:id="@+id/smart_route_custom"
+        style="@style/a_section_mini_button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="自定义域名 / IP → 选择节点" />
@@ -37,4 +41,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="分流说明" />
+    <TextView
+        style="@style/a_section_heading"
+        android:text="@string/a_all_rules" />
 </LinearLayout>

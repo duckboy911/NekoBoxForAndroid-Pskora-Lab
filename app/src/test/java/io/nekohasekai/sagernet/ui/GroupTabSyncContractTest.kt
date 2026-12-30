@@ -29,8 +29,8 @@ class GroupTabSyncContractTest {
         assertTrue(source.contains("tabLayout.setScrollPosition(targetIndex, 0f, true)"))
         assertTrue(source.contains("override fun isLongPressDragEnabled(): Boolean = false"))
         assertTrue(source.contains("itemTouchHelper.startDrag(holder)"))
-        assertTrue(source.contains("if (::itemTouchHelper.isInitialized && isEnabled"))
-        assertTrue(source.contains("armManualDrag(view, this)"))
+        assertTrue(source.contains("if (::itemTouchHelper.isInitialized && canDrag()"))
+        assertTrue(source.contains("armManualDrag(card, this)"))
         assertTrue(source.contains("showUpwardActionMenu("))
     }
 }

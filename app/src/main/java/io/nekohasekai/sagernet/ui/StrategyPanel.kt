@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -12,17 +13,13 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.SwitchCompat
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.ktx.getColour
 import io.nekohasekai.sagernet.database.RuleEntity
 
 /** Compact presentation of real rules; unconfigured presets never enable routing. */
 class StrategyPanel @JvmOverloads constructor(context: Context, attrs: android.util.AttributeSet? = null) : LinearLayout(context, attrs) {
     init { orientation = VERTICAL }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
-    private fun themeColor(attribute: Int): Int {
-        val values = context.obtainStyledAttributes(intArrayOf(attribute))
-        return try { values.getColor(0, 0) } finally { values.recycle() }
-    }
 
     private fun View.touchFeedback() {
         val value = TypedValue()
@@ -52,8 +49,8 @@ class StrategyPanel @JvmOverloads constructor(context: Context, attrs: android.u
         delete: (RuleEntity) -> Unit,
     ) {
         removeAllViews()
-        val secondary = themeColor(android.R.attr.textColorSecondary)
-        val accent = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        val secondary = context.getColour(R.color.a_muted)
+        val accent = context.getColour(R.color.a_accent)
         smartRoutePresets().forEach { preset ->
             // Match complete criteria rather than editable names; retain existing callback semantics.
             val domains = parseSmartRouteTargets(preset.targets.joinToString("\n")).domains.toSet()
@@ -62,21 +59,16 @@ class StrategyPanel @JvmOverloads constructor(context: Context, attrs: android.u
                     parseSmartRouteTargets(it.domains).domains.toSet() == domains
             }
             val rule = matches.firstOrNull()
-            // Transparent top/bottom rules only; no rounded or selected-size container.
-            val card = LinearLayout(context).apply {
-                orientation = VERTICAL
-                setBackgroundResource(R.drawable.bg_routing_row_separators)
-            }
-            addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(4)
-            })
             val row = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(72)
+                setBackgroundResource(R.drawable.a_card_bg)
                 setPadding(dp(12), dp(2), dp(4), dp(2))
             }
-            card.addView(row)
+            addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(8)
+            })
             row.addView(ImageView(context).apply {
                 setImageResource(serviceIcon(preset.id))
                 imageTintList = ColorStateList.valueOf(secondary)
@@ -88,7 +80,9 @@ class StrategyPanel @JvmOverloads constructor(context: Context, attrs: android.u
             row.addView(details, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             details.addView(TextView(context).apply {
                 text = preset.title
-                textSize = 14f
+                textSize = 15f
+                setTextColor(context.getColour(R.color.a_ink))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 minimumHeight = dp(32)
@@ -114,7 +108,8 @@ class StrategyPanel @JvmOverloads constructor(context: Context, attrs: android.u
                 touchFeedback()
                 setOnClickListener { edit(preset, rule, true) }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            row.addView(SwitchCompat(context).apply {
+            val toggleView = LayoutInflater.from(context).inflate(R.layout.a_section_switch, row, false) as SwitchCompat
+            row.addView(toggleView.apply {
                 contentDescription = if (rule == null) "${preset.title}策略未配置，默认关闭，请先选择出口" else "${preset.title}策略启用"
                 isChecked = rule?.enabled == true
                 isEnabled = rule != null

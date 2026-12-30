@@ -8,7 +8,7 @@
         <item>@color/material_purple_500</item>
         <item>@color/material_deep_purple_500</item>
         <item>@color/material_indigo_500</item>
-        <item>@color/material_blue_500</item>
+        <item>@color/a_primary_fill</item>
         <item>@color/material_light_blue_500</item>
         <item>@color/material_cyan_500</item>
         <item>@color/material_teal_500</item>

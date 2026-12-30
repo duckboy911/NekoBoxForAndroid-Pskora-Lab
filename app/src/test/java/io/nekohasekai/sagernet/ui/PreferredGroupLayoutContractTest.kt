@@ -27,9 +27,9 @@ class PreferredGroupLayoutContractTest {
 
     @Test fun preferredRowsKeepSharedProfileLayoutAndCompactDoubleColumnActions() {
         val fragment = projectFile("src/main/java/io/nekohasekai/sagernet/ui/PreferredGroupFragment.kt")
-        assertTrue(fragment.contains("inflate(R.layout.layout_profile"))
-        assertTrue(fragment.contains("holder.bindLayoutMode("))
-        assertTrue(fragment.contains("doubleColumn = isDoubleColumn()"))
+        assertTrue(fragment.contains("LayoutProfileBinding.inflate("))
+        assertTrue(fragment.contains("holder.visuals.bindActions("))
+        assertTrue(fragment.contains("getItemViewType(position: Int) = if (isDoubleColumn()) 1 else 0"))
         assertTrue(fragment.contains("showUpwardActionMenu("))
         assertTrue(fragment.contains("UpwardAction(R.id.action_edit"))
         assertTrue(fragment.contains("R.id.action_edit -> sourceAction(node, R.id.edit)"))
@@ -40,7 +40,7 @@ class PreferredGroupLayoutContractTest {
     @Test fun preferredListKeepsBottomInsetAndNightSafeSharedResources() {
         val fragment = projectFile("src/main/java/io/nekohasekai/sagernet/ui/PreferredGroupFragment.kt")
         assertTrue(fragment.contains("setPadding(horizontalPadding, topPadding, horizontalPadding, bottomPadding)"))
-        assertTrue(fragment.contains("dp(156)"))
+        assertTrue(fragment.contains("resources.getDimensionPixelSize(R.dimen.main_list_padding_bottom)"))
         assertTrue(fragment.contains("clipToPadding = false"))
         assertFalse(fragment.contains("Color.WHITE"))
         assertFalse(fragment.contains("Color.BLACK"))

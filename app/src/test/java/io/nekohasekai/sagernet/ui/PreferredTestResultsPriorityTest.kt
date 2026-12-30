@@ -34,7 +34,9 @@ class PreferredTestResultsPriorityTest {
         val oldTicket = results.begin(5L, "URLTest")
         val newTicket = results.begin(5L, "TCPing")
         assertEquals(false, results.finishPending(5L, oldTicket))
+        assertEquals(true, results.isPending(5L))
         assertEquals(true, results.finishPending(5L, newTicket))
+        assertEquals(false, results.isPending(5L))
     }
 
     @Test fun newerPeriodicAutomaticTakesOverAfterOneInterval() {

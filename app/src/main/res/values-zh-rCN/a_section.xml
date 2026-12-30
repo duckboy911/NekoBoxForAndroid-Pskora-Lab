@@ -1,0 +1,5 @@
+<resources>
+    <string name="a_preferred_group">优选分组</string>
+    <string name="a_all_rules">全部规则</string>
+    <string name="a_section_group_options">分组选项</string>
+</resources>

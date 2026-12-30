@@ -1,0 +1,19 @@
+<resources>
+    <color name="a_surface">#F3F4F7</color>
+    <color name="a_card">#FFFFFF</color>
+    <color name="a_ink">#161E2B</color>
+    <color name="a_muted">#546175</color>
+    <color name="a_line">#2643536C</color>
+    <color name="a_good">#007C55</color>
+    <color name="a_bad">#C33242</color>
+    <color name="a_accent">#195DC9</color>
+    <color name="a_primary_fill">#2B65CE</color>
+    <color name="a_glass">#E6FAFBFD</color>
+    <color name="a_panel">#F5F6F9</color>
+    <color name="a_rim">#CBFFFFFF</color>
+    <color name="a_power_on">#06A381</color>
+    <color name="a_power_off">#E9EDF4</color>
+    <color name="a_chip">#C2FFFFFF</color>
+    <color name="a_ice">#EAF1FE</color>
+    <color name="a_system_bar">#17191E</color>
+</resources>

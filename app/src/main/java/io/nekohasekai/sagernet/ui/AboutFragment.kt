@@ -46,9 +46,11 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         ViewCompat.setOnApplyWindowInsetsListener(view, ListListener)
         toolbar.setTitle(R.string.menu_about)
 
-        parentFragmentManager.beginTransaction()
-            .replace(R.id.about_fragment_holder, AboutContent())
-            .commitAllowingStateLoss()
+        if (childFragmentManager.findFragmentById(R.id.about_fragment_holder) == null) {
+            childFragmentManager.beginTransaction()
+                .replace(R.id.about_fragment_holder, AboutContent())
+                .commit()
+        }
 
         runOnDefaultDispatcher {
             val license = view.context.assets.open("LICENSE").bufferedReader().readText()
@@ -78,7 +80,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                         .outline(true)
                         .addItem(
                             MaterialAboutActionItem.Builder()
-                                .icon(R.drawable.ic_baseline_update_24)
+                                .icon(R.drawable.ic_baseline_info_24)
                                 .text(R.string.app_version)
                                 .subText(SagerNet.appVersionNameForDisplay)
                                 .setOnClickAction {
@@ -89,6 +91,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .build())
                         .addItem(
                             MaterialAboutActionItem.Builder()
+                                .icon(R.drawable.ic_baseline_refresh_24)
                                 .text(R.string.check_update_release)
                                 .setOnClickAction {
                                     checkUpdate(false)
@@ -96,6 +99,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .build())
                         .addItem(
                             MaterialAboutActionItem.Builder()
+                                .icon(R.drawable.ic_baseline_refresh_24)
                                 .text(R.string.check_update_preview)
                                 .setOnClickAction {
                                     checkUpdate(true)
@@ -222,6 +226,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
             super.onViewCreated(view, savedInstanceState)
 
             view.findViewById<RecyclerView>(R.id.mal_recyclerview).apply {
+                isNestedScrollingEnabled = false
                 overScrollMode = RecyclerView.OVER_SCROLL_NEVER
             }
         }

@@ -12,9 +12,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
-import androidx.activity.result.component1
-import androidx.activity.result.component2
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
@@ -40,6 +37,7 @@ import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeLi
 import io.nekohasekai.sagernet.databinding.LayoutGroupItemBinding
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.ktx.*
+import io.nekohasekai.sagernet.ui.CardPreferenceFragment
 import io.nekohasekai.sagernet.ui.ThemedActivity
 import io.nekohasekai.sagernet.widget.ListListener
 import kotlinx.coroutines.Dispatchers
@@ -240,6 +238,9 @@ abstract class ProfileSettingsActivity<T : AbstractBean>(
         val editorBean = entity.requireBean() as T
         if (!verifySessionOwner()) return
         editorBean.init()
+        if (!verifySessionOwner()) return
+        DataStore.serverCustomOutbound = editorBean.customOutboundJson.orEmpty()
+        DataStore.serverCustom = editorBean.customConfigJson.orEmpty()
         finishInitialization()
     }
 
@@ -291,6 +292,8 @@ abstract class ProfileSettingsActivity<T : AbstractBean>(
                 SagerNet.stopService()
             }
             if (!verifySessionOwner()) return
+            serializedBean.customOutboundJson = DataStore.serverCustomOutbound
+            serializedBean.customConfigJson = DataStore.serverCustom
             entity.putBean(serializedBean)
             ProfileManager.updateProfile(entity)
         }
@@ -441,7 +444,7 @@ abstract class ProfileSettingsActivity<T : AbstractBean>(
         return false
     }
 
-    class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
+    class MyPreferenceFragmentCompat : CardPreferenceFragment() {
 
         var activity: ProfileSettingsActivity<*>? = null
         var preferencesCreated = false
@@ -471,24 +474,9 @@ abstract class ProfileSettingsActivity<T : AbstractBean>(
 
             activity?.apply {
                 viewCreated(view, savedInstanceState)
-                DataStore.dirty = false
+                if (savedInstanceState == null) DataStore.dirty = false
                 DataStore.profileCacheStore.registerChangeListener(this)
             }
-        }
-
-        var callbackCustom: ((String) -> Unit)? = null
-        var callbackCustomOutbound: ((String) -> Unit)? = null
-
-        val resultCallbackCustom = registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { (_, _) ->
-            callbackCustom?.let { it(DataStore.serverCustom) }
-        }
-
-        val resultCallbackCustomOutbound = registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { (_, _) ->
-            callbackCustomOutbound?.let { it(DataStore.serverCustomOutbound) }
         }
 
         @SuppressLint("CheckResult")
@@ -515,34 +503,14 @@ abstract class ProfileSettingsActivity<T : AbstractBean>(
                 true
             }
 
-            R.id.action_custom_outbound_json -> {
-                activity?.proxyEntity?.apply {
-                    val bean = requireBean()
-                    DataStore.serverCustomOutbound = bean.customOutboundJson
-                    callbackCustomOutbound = { bean.customOutboundJson = it }
-                    resultCallbackCustomOutbound.launch(
-                        Intent(
-                            requireContext(),
-                            ConfigEditActivity::class.java
-                        ).apply {
-                            putExtra("key", Key.SERVER_CUSTOM_OUTBOUND)
-                        })
-                }
-                true
-            }
-
-            R.id.action_custom_config_json -> {
-                activity?.proxyEntity?.apply {
-                    val bean = requireBean()
-                    DataStore.serverCustom = bean.customConfigJson
-                    callbackCustom = { bean.customConfigJson = it }
-                    resultCallbackCustom.launch(
-                        Intent(
-                            requireContext(),
-                            ConfigEditActivity::class.java
-                        ).apply {
-                            putExtra("key", Key.SERVER_CUSTOM)
-                        })
+            R.id.action_custom_outbound_json, R.id.action_custom_config_json -> {
+                if ((activity?.currentEditingId() ?: 0L) != 0L) {
+                    val key = if (item.itemId == R.id.action_custom_outbound_json) {
+                        Key.SERVER_CUSTOM_OUTBOUND
+                    } else {
+                        Key.SERVER_CUSTOM
+                    }
+                    startActivity(Intent(requireContext(), ConfigEditActivity::class.java).putExtra("key", key))
                 }
                 true
             }

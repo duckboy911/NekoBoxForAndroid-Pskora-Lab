@@ -1,0 +1,7 @@
+<resources>
+    <string name="a_node_options">Profile options</string>
+    <string name="a_node_latency_test">Test latency for %1$s</string>
+    <string name="a_node_latency_busy">Testing latency for %1$s</string>
+    <string name="a_node_batch_busy">Batch latency test: %1$s</string>
+    <string name="a_node_latency_ms" translatable="false">%1$d ms</string>
+</resources>

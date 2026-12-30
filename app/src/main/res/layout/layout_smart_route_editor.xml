@@ -1,0 +1,50 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/a_editor_section">
+        <TextView style="@style/a_section_detail" android:text="@string/a_strategy_help" />
+        <EditText
+            android:id="@+id/editor_name"
+            style="@style/a_editor_input"
+            android:hint="@string/a_strategy_name"
+            android:inputType="text" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_strategy_targets" />
+        <EditText
+            android:id="@+id/editor_targets"
+            style="@style/a_editor_input"
+            android:gravity="top|start"
+            android:hint="@string/a_strategy_examples"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="5" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/a_editor_section">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/editor_outbound"
+            style="@style/a_editor_action"
+            android:text="@string/a_strategy_outbound" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_strategy_outbound_help" />
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/editor_enabled"
+            style="@style/a_section_switch"
+            android:layout_width="match_parent"
+            android:text="@string/a_strategy_enable"
+            android:textColor="@color/a_ink" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_strategy_enable_help" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_save"
+        style="@style/a_editor_save"
+        android:text="@string/a_strategy_save" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_advanced"
+        style="@style/a_editor_action"
+        android:text="@string/a_strategy_advanced" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_cancel"
+        style="@style/a_editor_action"
+        android:text="@android:string/cancel" />
+</LinearLayout>

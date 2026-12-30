@@ -1,6 +1,9 @@
 package io.nekohasekai.sagernet.ui
 
+import androidx.annotation.ColorRes
+import androidx.annotation.StringRes
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.bg.BaseService
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeoutException
 
@@ -12,10 +15,26 @@ sealed class DashboardConnectionTestResult {
 }
 
 internal class DashboardHealth {
-    enum class Tone(@androidx.annotation.ColorRes val background: Int, @androidx.annotation.ColorRes val foreground: Int) {
-        GRAY(R.color.lab_control_idle_background, R.color.lab_control_idle_foreground),
-        RED(R.color.lab_control_error_background, R.color.lab_control_error_foreground),
-        GREEN(R.color.lab_control_success_background, R.color.lab_control_success_foreground)
+    enum class Tone(@ColorRes val background: Int, @ColorRes val foreground: Int) {
+        GRAY(R.color.a_power_off, R.color.a_muted),
+        RED(R.color.lab_control_error_background, R.color.a_bad),
+        GREEN(R.color.a_power_on, android.R.color.white);
+
+        @ColorRes fun indicator(busy: Boolean) = when {
+            this == RED -> R.color.a_bad
+            busy -> R.color.a_accent
+            this == GREEN -> R.color.a_good
+            else -> R.color.a_muted
+        }
+
+        @StringRes fun label(state: BaseService.State) = when {
+            this == RED -> R.string.a_connection_failed
+            state == BaseService.State.Connecting -> R.string.connecting
+            state == BaseService.State.Stopping -> R.string.a_stopping
+            !state.connected -> R.string.a_waiting
+            this == GREEN -> R.string.a_online
+            else -> R.string.connection_test_testing
+        }
     }
     data class Ticket(val profile: Long, val generation: Long)
     private var profile = 0L

@@ -1,0 +1,55 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/a_editor_section">
+        <TextView style="@style/a_section_detail" android:text="@string/group_name" />
+        <EditText
+            android:id="@+id/editor_name"
+            style="@style/a_editor_input"
+            android:hint="@string/group_name"
+            android:inputType="text" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_preferred_mode" />
+        <Spinner
+            android:id="@+id/editor_mode"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_preferred_interval" />
+        <EditText
+            android:id="@+id/editor_interval"
+            style="@style/a_editor_input"
+            android:hint="@string/a_preferred_interval"
+            android:inputType="number" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_preferred_tolerance" />
+        <EditText
+            android:id="@+id/editor_tolerance"
+            style="@style/a_editor_input"
+            android:hint="@string/a_preferred_tolerance"
+            android:inputType="number" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/a_editor_section">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/editor_members"
+            style="@style/a_editor_action" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/editor_sources"
+            style="@style/a_editor_action" />
+        <TextView style="@style/a_section_detail" android:text="@string/a_preferred_help" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_save"
+        style="@style/a_editor_save"
+        android:text="@string/save" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_cancel"
+        style="@style/a_editor_action"
+        android:text="@android:string/cancel" />
+    <TextView
+        android:id="@+id/editor_note"
+        style="@style/a_section_detail"
+        android:text="@string/a_preferred_note"
+        android:visibility="gone" />
+</LinearLayout>

@@ -420,10 +420,11 @@ class GroupSettingsActivity(
             setHomeAsUpIndicator(R.drawable.ic_navigation_close)
         }
 
+        isFromClipboard = intent.getBooleanExtra(EXTRA_FROM_CLIPBOARD, false)
+        isFromFile = intent.getBooleanExtra(EXTRA_FROM_FILE, false)
         if (savedInstanceState == null) {
             val editingId = intent.getLongExtra(EXTRA_GROUP_ID, 0L)
-            isFromClipboard = intent.getBooleanExtra(EXTRA_FROM_CLIPBOARD, false)
-            isFromFile = intent.getBooleanExtra(EXTRA_FROM_FILE, false)
+            DataStore.dirty = false
             val subscriptionLink = intent.getStringExtra(EXTRA_GROUP_SUBSCRIPTION_LINK)
             val importedGroupName = intent.getStringExtra(EXTRA_GROUP_NAME)
             DataStore.editingId = editingId
@@ -456,8 +457,6 @@ class GroupSettingsActivity(
                     supportFragmentManager.beginTransaction()
                         .replace(R.id.settings, MyPreferenceFragmentCompat())
                         .commit()
-                    DataStore.dirty = false
-                    DataStore.profileCacheStore.registerChangeListener(this@GroupSettingsActivity)
                 }
             }
         }
@@ -520,7 +519,7 @@ class GroupSettingsActivity(
         }
     }
 
-    class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
+    class MyPreferenceFragmentCompat : CardPreferenceFragment() {
 
         var activity: GroupSettingsActivity? = null
 
@@ -543,6 +542,7 @@ class GroupSettingsActivity(
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
             ViewCompat.setOnApplyWindowInsetsListener(listView, ListListener)
+            activity?.let { DataStore.profileCacheStore.registerChangeListener(it) }
         }
 
         override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
@@ -587,7 +587,7 @@ class GroupSettingsActivity(
             val profile = ProfileManager.getProfile(
                 it.data!!.getLongExtra(ProfileSelectActivity.EXTRA_PROFILE_ID, 0)
             ) ?: return@runOnDefaultDispatcher
-            DataStore.frontProxy = profile.id
+            if (DataStore.frontProxy != profile.id) DataStore.frontProxy = profile.id
             onMainDispatcher {
                 frontProxyPreference.value = OutboundPreference.VALUE_SELECT_PROFILE
             }
@@ -601,7 +601,7 @@ class GroupSettingsActivity(
             val profile = ProfileManager.getProfile(
                 it.data!!.getLongExtra(ProfileSelectActivity.EXTRA_PROFILE_ID, 0)
             ) ?: return@runOnDefaultDispatcher
-            DataStore.landingProxy = profile.id
+            if (DataStore.landingProxy != profile.id) DataStore.landingProxy = profile.id
             onMainDispatcher {
                 landingProxyPreference.value = OutboundPreference.VALUE_SELECT_PROFILE
             }

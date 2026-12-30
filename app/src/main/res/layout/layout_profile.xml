@@ -1,289 +1,276 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Original node-card hierarchy with compact diagnostics added in-place. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/content"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="@dimen/lab_content_inset"
-    android:layout_marginVertical="4dp"
+    android:layout_margin="4dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="0dp"
+    app:cardBackgroundColor="@color/a_card"
+    app:cardCornerRadius="18dp"
     app:cardElevation="0dp"
-    app:rippleColor="?attr/colorControlHighlight"
-    app:strokeWidth="0dp">
+    app:cardPreventCornerOverlap="false"
+    app:strokeColor="@color/a_line"
+    app:strokeWidth="1dp">
 
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/content_lin"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_gravity="top"
-            android:background="@color/lab_divider" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_gravity="bottom"
-            android:background="@color/lab_divider" />
-
-        <LinearLayout
-            android:id="@+id/content_lin"
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:focusable="true"
-            android:orientation="vertical">
+            android:minHeight="68dp">
 
-            <LinearLayout
-                android:id="@+id/container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:paddingStart="12dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="4dp">
-
-                    <TextView
-                        android:id="@+id/profile_name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:breakStrategy="simple"
-                        android:ellipsize="end"
-                        android:hyphenationFrequency="none"
-                        android:lineBreakStyle="loose"
-                        android:lineBreakWordStyle="phrase"
-                        android:maxLines="2"
-                        android:textAppearance="?android:attr/textAppearanceSmall"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textStyle="normal"
-                        tools:text="@string/profile_name" />
-
-                    <TextView
-                        android:id="@+id/profile_source_group"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/profile_card_secondary"
-                        android:textSize="9sp"
-                        android:visibility="gone"
-                        tools:text="引用分组 · 自用饿饭尊享"
-                        tools:visibility="visible" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/profile_leaf"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/profile_leaf_description"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:padding="6dp"
-                    android:visibility="gone"
-                    app:srcCompat="@drawable/ic_profile_leaf_outline"
-                    app:tint="@color/profile_card_icon" />
-
-                <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/profile_speedometer"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_gravity="top"
-                    android:background="@drawable/bg_speed_test_press_feedback"
-                    android:contentDescription="@string/profile_speedometer_description"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:padding="8dp"
-                    android:visibility="gone"
-                    app:srcCompat="@drawable/ic_profile_speedometer_outline"
-                    app:tint="@color/profile_card_icon" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/edit"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="top"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/edit"
-                    android:focusable="true"
-                    android:padding="9dp"
-                    app:srcCompat="@drawable/ic_profile_edit_outline" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/double_column_menu"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/profile_more_actions_description"
-                    android:focusable="true"
-                    android:padding="8dp"
-                    android:visibility="gone"
-                    app:srcCompat="@drawable/ic_baseline_more_vert_24" />
-
-                <LinearLayout
-                    android:id="@+id/share"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="top"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/share"
-                    android:focusable="true"
-                    android:nextFocusLeft="@+id/container">
-
-                    <LinearLayout
-                        android:id="@+id/share_layer"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:padding="9dp">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/shareIcon"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            app:srcCompat="@drawable/ic_profile_share_outline" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/remove"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="top"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/delete"
-                    android:focusable="true"
-                    android:padding="9dp"
-                    android:visibility="gone"
-                    app:srcCompat="@drawable/ic_profile_delete_outline" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="4dp"
+            <TextView
+                android:id="@+id/a_node_flag"
+                android:layout_width="30dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textDirection="ltr"
+                android:textSize="22dp"
                 android:visibility="gone"
-                tools:visibility="visible">
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
-                <TextView
-                    android:id="@+id/profile_address"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minLines="1"
-                    android:text="@string/server_address"
-                    android:textAppearance="?android:attr/textAppearanceSmall"
-                    android:textColor="?android:attr/textColorSecondary" />
+            <TextView
+                android:id="@+id/profile_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:layout_marginTop="11dp"
+                android:layout_marginEnd="4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:minHeight="21dp"
+                android:gravity="center_vertical"
+                android:textColor="@color/a_ink"
+                android:textSize="15.5sp"
+                android:textStyle="bold"
+                app:layout_constraintEnd_toStartOf="@id/a_node_actions"
+                app:layout_constraintStart_toEndOf="@id/a_node_flag"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_goneMarginEnd="14dp"
+                app:layout_goneMarginStart="14dp"
+                tools:text="@string/profile_name" />
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/profile_address"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/a_muted"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="@id/profile_name"
+                app:layout_constraintStart_toStartOf="@id/profile_name"
+                app:layout_constraintTop_toBottomOf="@id/profile_name"
+                tools:text="@string/server_address" />
+
+            <TextView
+                android:id="@+id/profile_source_group"
+                style="@style/a_section_detail"
+                android:layout_width="0dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="@id/profile_name"
+                app:layout_constraintStart_toStartOf="@id/profile_name"
+                app:layout_constraintTop_toBottomOf="@id/profile_address" />
 
             <LinearLayout
-                android:id="@+id/profile_metadata_row"
-                android:layout_width="match_parent"
+                android:id="@+id/a_node_meta"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:layout_marginBottom="11dp"
+                android:baselineAligned="false"
                 android:gravity="center_vertical"
+                android:minHeight="19dp"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                app:layout_constrainedWidth="true"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="@id/profile_name"
+                app:layout_constraintHorizontal_bias="0"
+                app:layout_constraintStart_toStartOf="@id/profile_name"
+                app:layout_constraintTop_toBottomOf="@id/profile_source_group"
+                app:layout_constraintVertical_bias="1">
 
-                <TextView
-                    android:id="@+id/profile_type"
+                <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="?android:textColorSecondary"
-                    android:textSize="12sp"
-                    tools:text="VLESS" />
+                    android:layout_weight="1">
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/profile_upload_speed"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="?android:textColorSecondary"
-                    android:textSize="10sp"
-                    android:visibility="gone"
-                    tools:text="↑1.2 MB/s"
-                    tools:visibility="visible" />
-
-                <TextView
-                    android:id="@+id/profile_download_speed"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="?android:textColorSecondary"
-                    android:textSize="10sp"
-                    android:visibility="gone"
-                    tools:text="↓8.4 MB/s"
-                    tools:visibility="visible" />
-
-                <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/profile_lightning"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="6dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/profile_lightning_description"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:padding="2dp"
-                    app:srcCompat="@drawable/ic_profile_lightning_outline"
-                    app:tint="@color/profile_card_icon" />
+                    <TextView
+                        android:id="@+id/profile_type"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:minHeight="18dp"
+                        android:paddingStart="5dp"
+                        android:paddingEnd="5dp"
+                        android:textColor="@color/a_node_azure"
+                        android:textSize="11sp"
+                        tools:text="VLESS" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/profile_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
+                    android:layout_marginStart="6dp"
+                    android:accessibilityLiveRegion="polite"
                     android:ellipsize="end"
-                    android:gravity="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="?android:textColorSecondary"
+                    android:maxWidth="86dp"
+                    android:minHeight="18dp"
+                    android:textColor="@color/a_good"
                     android:textSize="12sp"
-                    tools:text="56 ms" />
+                    android:visibility="gone"
+                    tools:text="36 ms"
+                    tools:visibility="visible" />
             </LinearLayout>
-        </LinearLayout>
 
-        <View
-            android:id="@+id/selected_indicator"
-            android:layout_width="4dp"
-            android:layout_height="34dp"
-            android:layout_gravity="start|center_vertical"
-            android:layout_marginStart="3dp"
-            android:background="?attr/selectedColorPrimary"
-            android:visibility="gone"
-            tools:visibility="visible" />
-    </FrameLayout>
+            <LinearLayout
+                android:id="@+id/a_node_actions"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <FrameLayout
+                    android:id="@+id/a_node_delay"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/a_node_pulse"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/a_node_pulse"
+                        app:tint="@color/a_accent" />
+
+                    <ProgressBar
+                        android:id="@+id/a_node_progress"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:indeterminateTint="@color/a_accent"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/edit"
+                    style="@style/a_node_action"
+                    android:contentDescription="@string/edit"
+                    app:srcCompat="@drawable/a_node_edit" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/share"
+                    style="@style/a_node_action"
+                    android:contentDescription="@string/share"
+                    app:srcCompat="@drawable/a_node_share" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/remove"
+                    style="@style/a_node_action"
+                    android:contentDescription="@string/delete"
+                    android:visibility="gone"
+                    app:srcCompat="@drawable/a_node_delete"
+                    tools:visibility="visible" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/double_column_menu"
+                    style="@style/a_node_action"
+                    android:layout_width="38dp"
+                    android:contentDescription="@string/a_node_options"
+                    android:visibility="gone"
+                    app:srcCompat="@drawable/a_node_more" />
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- The active exit keeps alpha.12's quality and speed controls off the title line. -->
+        <LinearLayout
+            android:id="@+id/profile_diagnostics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/a_section_tint"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/profile_rates"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/profile_upload_speed"
+                    style="@style/AHomeText.Column"
+                    android:contentDescription="@string/profile_upload_speed_description" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/profile_download_speed"
+                    style="@style/AHomeText.Column"
+                    android:contentDescription="@string/profile_download_speed_description" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/profile_leaf"
+                style="@style/a_section_icon_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@string/profile_leaf_description"
+                app:srcCompat="@drawable/ic_profile_leaf_outline" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/profile_speedometer"
+                style="@style/a_section_icon_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_speed_test_press_feedback"
+                android:contentDescription="@string/profile_speedometer_description"
+                app:srcCompat="@drawable/ic_profile_speedometer_outline" />
+        </LinearLayout>
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

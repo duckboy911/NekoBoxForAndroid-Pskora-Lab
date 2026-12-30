@@ -12,9 +12,9 @@
         android:id="@+id/group_action_icon"
         android:layout_width="24dp" android:layout_height="24dp"
         android:layout_marginEnd="12dp" android:importantForAccessibility="no"
-        app:tint="?android:attr/textColorSecondary" />
+        app:tint="@color/a_muted" />
     <TextView android:id="@+id/group_action_title"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:textSize="14sp" android:textStyle="normal"
-        android:textColor="?android:attr/textColorPrimary" />
+        android:textColor="@color/a_ink" />
 </LinearLayout>
