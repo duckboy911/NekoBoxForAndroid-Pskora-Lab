@@ -29,9 +29,10 @@ class DashboardHealthUiContractTest {
         val activity = source("MainActivity")
         val fragment = source("ConfigurationFragment")
         assertTrue(activity.contains("val tone = dashboardHealth.tone"))
-        assertTrue(fragment.contains("val health = main.dashboardHealth"))
-        assertTrue(fragment.contains("renderDashboardTest(ui, health.result)"))
-        assertTrue(fragment.contains("tone.label(state)"))
+        val card = source("CatIslandCard")
+        assertTrue(fragment.contains("card.renderConnection(state, main.dashboardHealth)"))
+        assertTrue(card.contains("renderLatency(health.result, busy, online)"))
+        assertTrue(card.contains("tone.label(state)"))
         assertTrue(activity.contains("tone.label(service)"))
         assertFalse(fragment.contains("Color.parseColor(if (connected)"))
     }
@@ -50,6 +51,24 @@ class DashboardHealthUiContractTest {
         assertTrue(fragment.contains("binding.release()"))
         assertFalse(fragment.contains("DataStore.serviceState.connected) return null"))
         assertFalse(fragment.contains("service()?.queryIpQuality(profileId) ?: error(\"Service disconnected\")"))
+    }
+
+    @Test fun ipCheckIsInlineUntilTheResultAndNeverRestartsOnSheetOpen() {
+        val fragment = source("ConfigurationFragment")
+        val start = fragment.substringAfter("private fun showIPQualityForProfile(").substringBefore("fun updateDashboardSpeed(")
+        val sheet = source("ExitIpSheet")
+        assertTrue(start.contains("exitCheckJob != null || exitSheet != null"))
+        assertTrue(start.contains("card.showIpProgress(true)"))
+        assertTrue(start.contains("card.showIpProgress(false)"))
+        val beforeOpening = start.substringBefore("val sheet = ExitIpSheet(")
+        assertTrue(beforeOpening.contains("check.measure()"))
+        assertTrue(beforeOpening.contains("check.isStale(main)"))
+        assertTrue(start.contains("ExitIpSheet(main, scope, check, result)"))
+        assertTrue(start.contains("sheet.show()"))
+        assertFalse(sheet.contains("override fun onStart()"))
+        assertTrue(sheet.contains("render(initial)"))
+        assertTrue(sheet.contains("ui.retry.setOnClickListener"))
+        assertTrue(fragment.substringAfter("fun clearDiagnosticSessions()").substringBefore("private fun service()").contains("cancelExitCheck()"))
     }
 
     @Test fun ipQualityFailureStaysStructuredAcrossBinderAndUi() {

@@ -27,18 +27,26 @@ class NightModeUiContractTest {
             .forEach { assertTrue("night color missing: $it", night.contains("name=\"$it\"")) }
     }
 
-    @Test fun panoramaAndNodeCardsHaveBothDayAndNightResources() {
+    @Test fun catIslandAndNodeCardsHaveBothDayAndNightResources() {
         val profile = resource("layout/layout_profile.xml")
         assertTrue(profile.contains("app:cardBackgroundColor=\"@color/a_card\""))
         assertTrue(profile.contains("app:strokeColor=\"@color/a_line\""))
-        assertTrue(resource("layout/layout_group_list.xml").contains("@drawable/a_mountain"))
+        val home = resource("layout/layout_group_list.xml")
+        assertTrue(home.contains("@drawable/a_cat_orbit"))
+        assertTrue(home.contains("@color/a_island_paper"))
+        assertFalse(home.contains("@drawable/a_mountain"))
+        val cat = resource("drawable/a_cat_orbit.xml")
+        for (part in listOf("a_cat_coat", "a_cat_trim", "a_orbit_primary", "a_orbit_secondary", "a_orbit_satellite")) {
+            assertTrue(cat.contains("@color/$part"))
+            assertTrue(resource("color/$part.xml").contains("android:state_activated=\"true\""))
+        }
         for (mode in listOf("", "-night")) {
             val palette = resource("values$mode/a_palette.xml")
-            for (key in listOf("a_surface", "a_card", "a_ink", "a_line", "a_glass", "a_good", "a_bad")) {
+            for (key in listOf("a_surface", "a_card", "a_ink", "a_line", "a_glass", "a_good", "a_bad",
+                "a_island_mint", "a_island_ice", "a_island_paper", "a_island_action", "a_cat_on", "a_cat_off",
+                "a_cat_power_on", "a_cat_power_off", "a_orbit_ring", "a_orbit_wash")) {
                 assertTrue("$mode missing $key", palette.contains("name=\"$key\""))
             }
-            val mountain = "src/main/res/drawable$mode-nodpi/a_mountain.webp"
-            assertTrue(listOf(File(mountain), File("app/$mountain")).any { it.length() > 0L })
         }
     }
 

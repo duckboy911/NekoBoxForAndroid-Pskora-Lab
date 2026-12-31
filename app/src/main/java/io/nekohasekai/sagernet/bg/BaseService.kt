@@ -47,6 +47,8 @@ class BaseService {
 
     class Data internal constructor(private val service: Interface) {
         var state = State.Stopped
+        @Volatile var connectedAtElapsedRealtime = 0L
+            private set
         var proxy: ProxyInstance? = null
         var notification: ServiceNotification? = null
 
@@ -119,6 +121,9 @@ class BaseService {
         fun changeState(s: State, msg: String? = null) {
             if (state == s && msg == null) return
             if (s != State.Connected) proxy?.box?.cancelSpeedTest()
+            if (state.connected != s.connected) {
+                connectedAtElapsedRealtime = if (s.connected) SystemClock.elapsedRealtime() else 0L
+            }
             state = s
             if (s != State.Connected) binder.clearPreferredSession()
             DataStore.serviceState = s
@@ -140,6 +145,7 @@ class BaseService {
 
         override fun getState(): Int = (data?.state ?: State.Idle).ordinal
         override fun getProfileName(): String = data?.proxy?.displayProfileName ?: "Idle"
+        override fun getConnectedAtElapsedRealtime(): Long = data?.connectedAtElapsedRealtime ?: 0L
 
         private var selectionOwner: ProxyInstance? = null
         private var selectionSession = ""

@@ -16,4 +16,30 @@
     <color name="a_chip">#262629</color>
     <color name="a_ice">#26344C</color>
     <color name="color_ng_black_primary">#6E737E</color>
+
+    <!-- Home connection card -->
+    <color name="a_island_paper">#1C2330</color>
+    <color name="a_island_rim">#12DCF0FF</color>
+    <color name="a_island_mint">#173937</color>
+    <color name="a_island_ice">#1E304B</color>
+    <color name="a_island_dim">#C4D1E1</color>
+    <color name="a_island_action">#B6D4FF</color>
+    <color name="a_island_idle">#202A3A</color>
+    <color name="a_island_outline">#23C7DEFF</color>
+    <color name="a_island_online">#66E3B9</color>
+    <color name="a_island_dot">#69E8BC</color>
+    <color name="a_island_error">#FF9BA4</color>
+    <color name="a_island_upload">#338CED</color>
+    <color name="a_island_download">#00A888</color>
+    <color name="a_cat_on">#80F0CE</color>
+    <color name="a_cat_off">#C1DCFF</color>
+    <color name="a_cat_trim_on">#21876B</color>
+    <color name="a_cat_trim_off">#5188C3</color>
+    <color name="a_cat_power_on">#11584A</color>
+    <color name="a_cat_power_off">#183F79</color>
+    <color name="a_orbit_sea">#71E6C5</color>
+    <color name="a_orbit_ice">#A6DEFF</color>
+    <color name="a_orbit_glint">#9CDAFC</color>
+    <color name="a_orbit_ring">#7DE2DA</color>
+    <color name="a_orbit_wash">#84C9FE</color>
 </resources>

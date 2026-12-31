@@ -11,11 +11,21 @@
     <string name="a_starting_vpn">Starting VPN</string>
     <string name="a_stopping_vpn">Stopping VPN</string>
     <string name="a_no_profile">No profile selected</string>
+    <string name="a_island_offline">Offline</string>
+    <string name="a_island_connecting">Connecting</string>
+    <string name="a_island_stopping">Stopping</string>
+    <string name="a_session_duration">Connection time: %1$s</string>
+    <string name="a_measure_again">Retest</string>
+    <string name="a_retry">Retry</string>
+    <string name="a_test">Test</string>
+    <string name="a_testing">Testing</string>
+    <string name="a_total">Total %1$s</string>
     <string name="a_latency">Latency</string>
     <string name="a_upload">Upload</string>
     <string name="a_download">Download</string>
-    <string name="a_session">This session</string>
+    <string name="a_session">This session: %1$s</string>
     <string name="a_rate" translatable="false">%1$s/s</string>
+    <string name="a_no_measurement" translatable="false">—</string>
     <string name="a_empty_latency" translatable="false">— ms</string>
     <string name="a_test_hint">Test connection  ›</string>
     <string name="a_test_success">Success · Test again  ›</string>
@@ -25,8 +35,9 @@
     <string name="a_close">Close</string>
     <string name="a_back">Back</string>
     <string name="a_search_profiles">Search all profiles</string>
-    <string name="a_purity">IP check</string>
-    <string name="a_purity_description">Check the current exit IP with IPPure</string>
+    <string name="a_purity">IP quality</string>
+    <string name="a_check_ip">Test IP quality</string>
+    <string name="a_purity_description">Test current exit IP quality with IPPure</string>
     <string name="a_connect_first">Connect to the VPN first</string>
     <string name="a_exit_ip">Current exit IP</string>
     <string name="a_exit_checking">Checking exit IP…</string>
@@ -71,34 +82,48 @@
         <item name="autoSizeMaxTextSize">13sp</item>
         <item name="autoSizeStepGranularity">1sp</item>
     </style>
-    <style name="AHomeText.Column.Value">
-        <item name="android:layout_height">23dp</item>
-        <item name="android:textColor">@color/a_ink</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:fontFeatureSettings">tnum</item>
-        <item name="autoSizeMaxTextSize">16sp</item>
-    </style>
-    <style name="AHomeText.Total">
-        <item name="android:maxLines">1</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:layout_height">19dp</item>
-        <item name="android:drawablePadding">3dp</item>
-        <item name="android:fontFeatureSettings">tnum</item>
-        <item name="autoSizeTextType">uniform</item>
-        <item name="autoSizeMinTextSize">10sp</item>
-        <item name="autoSizeMaxTextSize">12sp</item>
-        <item name="autoSizeStepGranularity">1sp</item>
-    </style>
-    <style name="AHomeTotalCell">
+    <style name="AHomeMetricCell">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center_horizontal</item>
     </style>
-    <style name="AHomeColumnDivider">
-        <item name="android:layout_width">1dp</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@color/a_line</item>
+    <style name="AHomeText.Direction">
+        <item name="android:layout_height">20dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:textColor">@color/a_island_dim</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">13sp</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">10sp</item>
+        <item name="autoSizeMaxTextSize">13sp</item>
+        <item name="autoSizeStepGranularity">1sp</item>
+    </style>
+    <style name="AHomeText.Rate">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">29dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/a_ink</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">12sp</item>
+        <item name="autoSizeMaxTextSize">22sp</item>
+        <item name="autoSizeStepGranularity">1sp</item>
+    </style>
+    <style name="AHomeText.Total">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">19dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/a_island_dim</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">9sp</item>
+        <item name="autoSizeMaxTextSize">12sp</item>
+        <item name="autoSizeStepGranularity">1sp</item>
     </style>
 </resources>

@@ -17,4 +17,7 @@ interface ISagerNetService {
   String queryIpQuality(long profileId);
   String startSpeedTest(long profileId, int streams);
   oneway void cancelSpeedTest();
+
+  // SystemClock.elapsedRealtime() at the start of the current connection, or zero.
+  long getConnectedAtElapsedRealtime();
 }

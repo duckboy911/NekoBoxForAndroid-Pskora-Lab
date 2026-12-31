@@ -12,16 +12,40 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+internal data class ExitIpMeasurement(val profile: String?, val report: ExitIpReport)
+
+/** One connection and one profile, even across a manual retry in the result sheet. */
+internal class ExitIpCheck(
+    private val profileId: Long,
+    private val generation: Long,
+    private val query: suspend () -> String,
+) {
+    fun isStale(main: MainActivity): Boolean = !DataStore.serviceState.connected ||
+        profileId != DataStore.currentProfile || generation != main.metricsGeneration
+
+    suspend fun measure(): Result<ExitIpMeasurement> = withContext(Dispatchers.IO) {
+        try {
+            val name = ProfileManager.getProfile(profileId)?.displayName()
+            ensureActive()
+            Result.success(ExitIpMeasurement(name, parseExitIpReport(query())))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+}
 
 internal class ExitIpSheet(
     private val main: MainActivity,
     private val scope: CoroutineScope,
-    private val profileId: Long,
-    private val query: suspend () -> String,
+    private val check: ExitIpCheck,
+    initial: Result<ExitIpMeasurement>,
 ) : HomeSheet(main) {
-    private val generation = main.metricsGeneration
     private val ui = LayoutExitIpBinding.inflate(layoutInflater, sheet.sheetBody, true)
     private val fields = listOf(
         R.string.a_exit_profile, R.string.a_exit_type, R.string.a_exit_origin,
@@ -36,22 +60,17 @@ internal class ExitIpSheet(
 
     init {
         sheet.sheetTitle.setText(R.string.a_purity)
-        ui.retry.setOnClickListener { checkExit() }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        checkExit()
+        render(initial)
+        ui.retry.setOnClickListener { retry() }
     }
 
     fun dismissIfStale(): Boolean {
-        val stale = !DataStore.serviceState.connected || profileId != DataStore.currentProfile ||
-                generation != main.metricsGeneration
+        val stale = check.isStale(main)
         if (stale) dismiss()
         return stale
     }
 
-    private fun checkExit() {
+    private fun retry() {
         if (job?.isActive == true || dismissIfStale()) return
         ui.retry.isInvisible = true
         ui.report.isVisible = false
@@ -60,24 +79,24 @@ internal class ExitIpSheet(
         ui.status.setText(R.string.a_exit_checking)
         sheet.sheetScroll.scrollTo(0, 0)
         job = scope.launch {
-            try {
-                val (profile, report) = withContext(Dispatchers.IO) {
-                    val name = ProfileManager.getProfile(profileId)?.displayName()
-                    name to parseExitIpReport(query())
-                }
-                if (dismissIfStale()) return@launch
-                fields.getValue(R.string.a_exit_profile).text = profile ?: context.getString(R.string.a_no_profile)
-                showReport(report)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (dismissIfStale()) return@launch
-                val reason = (e as? IllegalStateException)?.message
-                ui.status.text = listOfNotNull(context.getString(R.string.a_exit_failed), reason).joinToString("\n")
-            }
-            ui.retry.isVisible = true
-            ui.loading.isVisible = false
+            val result = check.measure()
+            if (!dismissIfStale()) render(result)
         }
+    }
+
+    private fun render(result: Result<ExitIpMeasurement>) {
+        val measurement = result.getOrNull()
+        if (measurement != null) {
+            fields.getValue(R.string.a_exit_profile).text = measurement.profile ?: context.getString(R.string.a_no_profile)
+            showReport(measurement.report)
+        } else {
+            val reason = (result.exceptionOrNull() as? IllegalStateException)?.message
+            ui.report.isVisible = false
+            ui.statusPanel.isVisible = true
+            ui.status.text = listOfNotNull(context.getString(R.string.a_exit_failed), reason).joinToString("\n")
+        }
+        ui.retry.isVisible = true
+        ui.loading.isVisible = false
     }
 
     private fun showReport(report: ExitIpReport) {

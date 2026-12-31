@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -37,8 +36,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import kotlinx.coroutines.delay
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceDataStore
@@ -47,7 +45,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
@@ -127,12 +124,14 @@ import io.nekohasekai.sagernet.widget.QRCodeDialog
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
@@ -208,14 +207,19 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     @Volatile
     private var serviceSnapshot = DataStore.serviceState
-    private var home: LayoutGroupListBinding? = null
+    private var home: CatIslandCard? = null
+    private var sessionClock: DashboardSessionClock? = null
     private var profileNameJob: Job? = null
     private var shownProfile = -1L
     private var tabs: TabLayoutMediator? = null
     private var searchActive = false
     private var preferredSearchId: Long? = null
     private var activeQuery = ""
+    private var exitCheckJob: Job? = null
     private var exitSheet: ExitIpSheet? = null
+    private val drawerListener = object : DrawerLayout.SimpleDrawerListener() {
+        override fun onDrawerOpened(drawerView: View) = cancelExitCheck()
+    }
     private var menuSheet: HomeMenuSheet? = null
 
     private data class ProfileStateSnapshot(
@@ -247,45 +251,33 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     override fun onPause() {
         profileNameJob?.cancel()
+        sessionClock?.pause()
+        cancelExitCheck()
         super.onPause()
     }
 
+    private fun syncSessionClock() {
+        when {
+            !DataStore.serviceState.connected -> sessionClock?.bind(null)
+            !isResumed || searchActive -> sessionClock?.pause()
+            else -> sessionClock?.bind(service())
+        }
+    }
+
     private fun updateDashboardState() {
-        val ui = home ?: return
+        val card = home ?: return
+        val ui = card.ui
         val main = activity as? MainActivity ?: return
         val state = DataStore.serviceState
-        val health = main.dashboardHealth
-        val tone = health.tone
-        val busy = state == BaseService.State.Connecting || state == BaseService.State.Stopping
         val profileId = dashboardProfile()
-        val color = main.getColour(tone.indicator(busy))
-        ui.dashboardDot.backgroundTintList = ColorStateList.valueOf(color)
-        ui.dashboardConnectionState.setTextColor(color)
-        ui.dashboardConnectionState.setText(tone.label(state))
-        ui.dashboardConnectionAction.setText(when (state) {
-            BaseService.State.Connecting -> R.string.a_starting_vpn
-            BaseService.State.Connected -> R.string.a_disconnect
-            BaseService.State.Stopping -> R.string.a_stopping_vpn
-            else -> R.string.a_connect
-        })
-        ui.dashboardConnectionButton.apply {
-            isEnabled = !busy
-            contentDescription = ui.dashboardConnectionAction.text
-            setCardBackgroundColor(main.getColour(tone.background))
-        }
-        ui.dashboardBusy.isVisible = busy
-        ui.dashboardConnectionIcon.isVisible = !busy
-        ui.dashboardConnectionIcon.imageTintList = ColorStateList.valueOf(
-            main.getColour(tone.foreground)
-        )
-        ui.dashboardPurity.isEnabled = !busy
+        card.renderConnection(state, main.dashboardHealth)
+        syncSessionClock()
         exitSheet?.dismissIfStale()
         if (!state.connected || shownProfile != profileId) {
             if (shownProfile != profileId) clearDiagnosticSessions()
             shownProfile = profileId
-            renderTraffic(ui, 0, 0, 0, 0)
+            card.renderTraffic(0, 0, 0, 0)
         }
-        renderDashboardTest(ui, health.result)
         profileNameJob?.cancel()
         profileNameJob = viewLifecycleOwner.lifecycleScope.launch {
             val profile = withContext(Dispatchers.IO) { ProfileManager.getProfile(profileId) }
@@ -398,6 +390,7 @@ class ConfigurationFragment @JvmOverloads constructor(
     }
 
     fun clearDiagnosticSessions() {
+        cancelExitCheck()
         speedTestRows.clear()
         exitSheet?.dismiss()
         speedTestDialog?.dismiss()
@@ -552,26 +545,55 @@ class ConfigurationFragment @JvmOverloads constructor(
         speedTestDialogProgress?.visibility = if (state?.running == false) View.INVISIBLE else View.VISIBLE
     }
 
+    private fun cancelExitCheck() {
+        val job = exitCheckJob ?: return
+        exitCheckJob = null
+        job.cancel()
+        home?.showIpProgress(false)
+    }
+
     private fun showIPQualityForProfile(profileId: Long) {
         val main = activity as? MainActivity ?: return
+        val card = home ?: return
         if (!DataStore.serviceState.connected || profileId <= 0L || profileId != DataStore.currentProfile) {
             main.snackbar(R.string.a_connect_first).show()
             return
         }
-        if (exitSheet != null) return
-        val sheet = ExitIpSheet(main, viewLifecycleOwner.lifecycleScope, profileId,
-            query = {
-                val binding = awaitDiagnosticService() ?: error("VPN 服务绑定失败，请稍后重试")
-                try {
-                    binding.service.queryIpQuality(profileId)
-                } finally {
-                    binding.release()
+        if (!isResumed || searchActive || exitCheckJob != null || exitSheet != null) return
+        val check = ExitIpCheck(profileId, main.metricsGeneration) {
+            val binding = awaitDiagnosticService() ?: error("VPN 服务绑定失败，请稍后重试")
+            try {
+                binding.service.queryIpQuality(profileId)
+            } finally {
+                binding.release()
+            }
+        }
+        val scope = viewLifecycleOwner.lifecycleScope
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val result = try {
+                check.measure()
+            } finally {
+                // A cancelled blocking Binder call can finish after a newer check has started.
+                if (exitCheckJob === coroutineContext[Job]) {
+                    exitCheckJob = null
+                    card.showIpProgress(false)
                 }
-            },
-        )
-        exitSheet = sheet
-        sheet.setOnDismissListener { if (exitSheet === sheet) exitSheet = null }
-        sheet.show()
+            }
+            if (check.isStale(main) || home !== card || !isResumed || searchActive ||
+                !main.hasWindowFocus() || main.binding.drawerLayout.isDrawerVisible(main.navigation)) return@launch
+            val sheet = ExitIpSheet(main, scope, check, result)
+            exitSheet = sheet
+            sheet.setOnDismissListener {
+                if (exitSheet === sheet) {
+                    exitSheet = null
+                    if (home === card && !card.ui.root.isInTouchMode) card.ui.dashboardPurity.requestFocus()
+                }
+            }
+            sheet.show()
+        }
+        exitCheckJob = job
+        card.showIpProgress(true)
+        job.start()
     }
 
     fun updateDashboardSpeed(
@@ -581,72 +603,28 @@ class ConfigurationFragment @JvmOverloads constructor(
         txTotal: Long,
         rxTotal: Long,
     ) {
-        val ui = home ?: return
+        val card = home ?: return
         if (!DataStore.serviceState.connected || targetProfileId != dashboardProfile()) return
-        renderTraffic(ui, txRate, rxRate, txTotal, rxTotal)
-    }
-
-    private fun renderTraffic(ui: LayoutGroupListBinding, txRate: Long, rxRate: Long, txTotal: Long, rxTotal: Long) {
-        fun size(bytes: Long) = android.text.format.Formatter.formatFileSize(ui.root.context, bytes)
-        fun TextView.update(value: String) {
-            if (text != value) text = value
-        }
-        ui.dashboardUpload.update(getString(R.string.a_rate, size(txRate)))
-        ui.dashboardDownload.update(getString(R.string.a_rate, size(rxRate)))
-        ui.dashboardSessionUpload.update(size(txTotal))
-        ui.dashboardSessionDownload.update(size(rxTotal))
-    }
-
-    private fun renderDashboardTest(ui: LayoutGroupListBinding, result: DashboardConnectionTestResult?) {
-        val testing = result is DashboardConnectionTestResult.Testing
-        ui.dashboardTestCard.isEnabled = !testing
-        ui.dashboardMetrics.isEnabled = !testing
-        ui.dashboardTestStatus.text = when (result) {
-            null -> getString(R.string.a_test_hint)
-            DashboardConnectionTestResult.Testing -> getString(R.string.connection_test_testing)
-            is DashboardConnectionTestResult.Success -> getString(R.string.a_test_success)
-            DashboardConnectionTestResult.Timeout -> getString(R.string.a_test_timeout)
-            is DashboardConnectionTestResult.Failure -> getString(R.string.a_test_failed, result.reason)
-        }
-        ui.dashboardLatency.text = when (result) {
-            null -> getString(R.string.a_empty_latency)
-            DashboardConnectionTestResult.Testing -> getString(R.string.connection_test_testing)
-            is DashboardConnectionTestResult.Success -> getString(R.string.a_node_latency_ms, result.elapsedMs)
-            DashboardConnectionTestResult.Timeout -> getString(R.string.connection_test_timeout_error)
-            is DashboardConnectionTestResult.Failure -> getString(R.string.a_failure)
-        }
+        card.renderTraffic(txRate, rxRate, txTotal, rxTotal)
     }
 
     private fun bindHome(ui: LayoutGroupListBinding) {
-        home = ui
+        home = CatIslandCard(ui)
+        sessionClock = DashboardSessionClock(ui.dashboardSessionTime, viewLifecycleOwner.lifecycleScope)
         val main = requireActivity() as MainActivity
-        val config = resources.configuration
-        if (config.screenHeightDp < 560) {
-            ui.dashboardConnectionCard.updateLayoutParams<AppBarLayout.LayoutParams> {
-                scrollFlags = AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL or AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS
-            }
-            if (config.screenWidthDp >= 520) {
-                ui.dashboardBody.orientation = LinearLayout.HORIZONTAL
-                ui.dashboardTop.updateLayoutParams<LinearLayout.LayoutParams> { width = 0; weight = 1f }
-                ui.dashboardMetrics.updateLayoutParams<LinearLayout.LayoutParams> { width = 0; weight = 1f }
-                ui.dashboardDivider.updateLayoutParams<LinearLayout.LayoutParams> {
-                    width = dp2px(1)
-                    height = dp2px(68)
-                    topMargin = 0
-                    marginStart = dp2px(8)
-                    marginEnd = dp2px(8)
-                }
-            }
-        }
+        main.binding.drawerLayout.addDrawerListener(drawerListener)
         ui.dashboardConnectionButton.setOnClickListener {
             when (DataStore.serviceState) {
-                BaseService.State.Connected -> main.stopDashboardConnection()
+                BaseService.State.Connected -> {
+                    cancelExitCheck()
+                    main.stopDashboardConnection()
+                }
                 BaseService.State.Idle, BaseService.State.Stopped -> main.requestDashboardConnection()
                 else -> Unit
             }
         }
         ui.dashboardTestCard.setOnClickListener { main.runDashboardConnectionTest() }
-        ui.dashboardMetrics.setOnClickListener { main.runDashboardConnectionTest() }
+        ui.dashboardSessionTraffic.setOnClickListener { main.runDashboardConnectionTest() }
         ui.dashboardPurity.setOnClickListener { showIPQualityForProfile(DataStore.currentProfile) }
         updateDashboardState()
     }
@@ -1053,6 +1031,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             val item = toolbar.menu.findItem(id)
             item.actionView = homeMenuButton(toolbar, item) {
                 if (menuSheet == null) {
+                    cancelExitCheck()
                     prepareDisplayMenu()
                     val sheet = HomeMenuSheet(toolbar, item)
                     menuSheet = sheet
@@ -1074,7 +1053,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                 if (!active) searchView.setQuery("", false)
                 searchActive = active
                 back.isEnabled = active
-                home?.dashboardConnectionCard?.isVisible = !active
+                home?.ui?.dashboardConnectionCard?.isVisible = !active
+                if (active) cancelExitCheck()
+                syncSessionClock()
                 tabLayout.isGone = active || adapter.groupList.size < 2
                 groupPager.isUserInputEnabled = !active
                 return true
@@ -1188,7 +1169,12 @@ class ConfigurationFragment @JvmOverloads constructor(
     }
 
     override fun onDestroyView() {
+        if (home != null) (activity as? MainActivity)?.binding?.drawerLayout?.removeDrawerListener(drawerListener)
+        sessionClock?.pause()
+        sessionClock = null
+        cancelExitCheck()
         exitSheet?.dismiss()
+        exitSheet = null
         menuSheet?.dismiss()
         home = null
         shownProfile = -1L
