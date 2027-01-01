@@ -40,17 +40,6 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent" />
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/a_node_mark"
-                android:layout_width="19dp"
-                android:layout_height="19dp"
-                android:importantForAccessibility="no"
-                android:visibility="gone"
-                app:layout_constraintEnd_toStartOf="@id/a_node_actions"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/ic_action_done" />
-
             <TextView
                 android:id="@+id/profile_name"
                 android:layout_width="0dp"
@@ -67,7 +56,7 @@
                 android:textColor="@color/a_ink"
                 android:textSize="17sp"
                 android:includeFontPadding="false"
-                app:layout_constraintEnd_toStartOf="@id/a_node_mark"
+                app:layout_constraintEnd_toStartOf="@id/a_node_actions"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_goneMarginEnd="5dp"

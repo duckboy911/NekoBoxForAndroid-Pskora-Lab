@@ -1,4 +1,8 @@
 <resources>
+    <color name="a_node_selected">#536697</color>
+    <color name="a_node_selected_detail">#EDF2FF</color>
+    <color name="a_node_selected_error">#FFE2E3</color>
+
     <color name="a_node_azure">#A8CDFF</color>
     <color name="a_node_azure_fill">#253E64</color>
     <color name="a_node_teal">#95EADB</color>

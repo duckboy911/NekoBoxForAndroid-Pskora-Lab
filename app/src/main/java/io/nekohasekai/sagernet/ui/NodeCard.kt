@@ -1,6 +1,8 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -9,6 +11,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.widget.ImageViewCompat
 import com.google.android.material.color.MaterialColors
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.ProxyEntity
@@ -28,6 +31,12 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         ColorUtils.calculateContrast(primary, surface) < 4.5 -> ColorUtils.blendARGB(primary, ink, .45f)
         else -> primary
     }
+    private val selectedSurface = card.context.getColour(R.color.a_node_selected)
+    private val muted = card.context.getColour(R.color.a_muted)
+    private val selectedDetail = card.context.getColour(R.color.a_node_selected_detail)
+    private val error = card.context.getColour(R.color.a_bad)
+    private val selectedError = card.context.getColour(R.color.a_node_selected_error)
+    private var readingFailed = false
     private val widthDp = card.resources.configuration.screenWidthDp
     private val normal = ResourcesCompat.getFont(card.context, R.font.inter_regular)
     private val strong = ResourcesCompat.getFont(card.context, R.font.inter_semibold)
@@ -38,9 +47,7 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
             edit.isVisible = false
             share.isVisible = false
             remove.isVisible = false
-            aNodePulse.setColorFilter(accent)
-            aNodeMark.setColorFilter(accent)
-            profileSpeedometer.setColorFilter(accent)
+            applySelectionColors(false)
             profileName.textSize = when {
                 grid || widthDp < 350 -> 14f
                 widthDp < 390 -> 16f
@@ -73,12 +80,10 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
                     bottomToBottom = ConstraintLayout.LayoutParams.UNSET
                     marginEnd = dp2px(1)
                 }
-                aNodeMark.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                profileName.updateLayoutParams<ConstraintLayout.LayoutParams> {
                     endToStart = ConstraintLayout.LayoutParams.UNSET
                     endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                    topToTop = profileName.id
-                    bottomToBottom = profileName.id
-                    marginEnd = dp2px(9)
+                    marginEnd = dp2px(10)
                 }
                 aNodeFlag.updateLayoutParams<ConstraintLayout.LayoutParams> {
                     topToTop = profileName.id
@@ -129,10 +134,6 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         val indent = flagParams.marginStart + if (flag.isEmpty()) 0 else flagParams.width + gap
         profileName.updateLayoutParams<ConstraintLayout.LayoutParams> {
             marginStart = indent
-            if (grid) {
-                endToStart = aNodeMark.id
-                goneEndMargin = dp2px(10)
-            }
         }
         profileType.isVisible = profile != null
         profileType.text = profile?.displayType()
@@ -164,8 +165,8 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
                 is DashboardConnectionTestResult.Failure -> unavailable
                 else -> value
             }
-            val failed = detail != null || status == 2 || attempt == DashboardConnectionTestResult.Timeout
-            setTextColor(context.getColour(if (failed) R.color.a_bad else R.color.a_muted))
+            readingFailed = detail != null || status == 2 || attempt == DashboardConnectionTestResult.Timeout
+            applyReadingColor(card.isSelected)
             isFocusable = detail != null
             if (detail == null) {
                 setOnClickListener(null)
@@ -200,7 +201,6 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         profileStatus.isVisible = !pending && (!visible || hasError) && value.isNotBlank()
         aNodeReading.isVisible = showReading
         aNodeReading.text = if (showReading) value else ""
-        aNodeReading.setTextColor(profileStatus.currentTextColor)
         aNodePulse.isVisible = !pending && !showReading
         aNodeProgress.isVisible = visible && pending
         val label = if (pending) R.string.a_node_latency_busy else R.string.a_node_latency_test
@@ -223,19 +223,52 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         profileDiagnostics.isVisible = profileUploadSpeed.isVisible || profileDownloadSpeed.isVisible
     }
 
+    private fun applyReadingColor(selected: Boolean) {
+        val color = when {
+            readingFailed -> if (selected) selectedError else error
+            selected -> Color.WHITE
+            else -> muted
+        }
+        binding.profileStatus.setTextColor(color)
+        binding.aNodeReading.setTextColor(color)
+    }
+
+    private fun applySelectionColors(selected: Boolean) = with(binding) {
+        profileName.setTextColor(if (selected) Color.WHITE else ink)
+        profileName.typeface = if (selected) strong else normal
+        val detail = if (selected) selectedDetail else muted
+        profileAddress.setTextColor(detail)
+        profileSourceGroup.setTextColor(detail)
+        profileType.setTextColor(detail)
+        profileUploadSpeed.setTextColor(if (selected) Color.WHITE else muted)
+        profileDownloadSpeed.setTextColor(if (selected) Color.WHITE else muted)
+        applyReadingColor(selected)
+        val actions = ColorStateList.valueOf(if (selected) Color.WHITE else accent)
+        ImageViewCompat.setImageTintList(profileSpeedometer, actions)
+        ImageViewCompat.setImageTintList(aNodePulse, actions)
+        aNodeProgress.indeterminateTintList = actions
+        ImageViewCompat.setImageTintList(doubleColumnMenu, ColorStateList.valueOf(if (selected) Color.WHITE else muted))
+    }
+
     fun bindSelection(selected: Boolean, outlined: Boolean) {
-        binding.profileName.setTextColor(if (selected) accent else ink)
-        binding.profileName.typeface = if (selected) strong else normal
-        binding.aNodeMark.isVisible = selected
-        card.isSelected = selected
         val grouped = !grid && !outlined
+        if (card.isSelected != selected) {
+            card.isSelected = selected
+            applySelectionColors(selected)
+            // Payload-only selection changes must redraw the RecyclerView decoration as well.
+            if (grouped) (card.parent as? View)?.invalidate()
+        }
         val margin = if (grouped) 0 else dp2px(4)
         val params = card.layoutParams as? ViewGroup.MarginLayoutParams
         if (params != null && params.topMargin != margin) {
             params.setMargins(margin, margin, margin, margin)
             card.layoutParams = params
         }
-        card.setCardBackgroundColor(if (grouped) Color.TRANSPARENT else surface)
+        card.setCardBackgroundColor(when {
+            grouped -> Color.TRANSPARENT // CardGroups paints the full row, without internal corners.
+            selected -> selectedSurface
+            else -> surface
+        })
         card.strokeWidth = if (outlined) dp2px(if (selected) 2 else 1) else 0
         if (outlined) card.setStrokeColor(if (selected) primary else card.context.getColour(R.color.a_line))
         card.cardElevation = 0f

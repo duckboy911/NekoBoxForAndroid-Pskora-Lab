@@ -80,6 +80,12 @@ internal fun RecyclerView.groupAsCards(kind: ListKind = ListKind.GENERAL) {
 @SuppressLint("RestrictedApi")
 internal class CardGroups(context: Context, private val kind: ListKind) : RecyclerView.ItemDecoration() {
     private val card = ContextCompat.getDrawable(context, R.drawable.a_card_bg)!!.mutate()
+    // A grouped highlight uses exactly the same clipped first/middle/last corners as the list.
+    private val selectedCard = if (kind == ListKind.NODES) {
+        ContextCompat.getDrawable(context, R.drawable.a_card_bg)!!.mutate().apply {
+            setTint(ContextCompat.getColor(context, R.color.a_node_selected))
+        }
+    } else null
     private val divider = Paint().apply { color = ContextCompat.getColor(context, R.color.a_line) }
     private val radius = dp2px(26)
     private val indent = dp2px(14)
@@ -132,8 +138,9 @@ internal class CardGroups(context: Context, private val kind: ListKind) : Recycl
             canvas.save()
             canvas.translate(row.translationX, 0f)
             canvas.clipRect(row.left, top, row.right, bottom)
-            card.setBounds(row.left, if (first) top else top - radius, row.right, if (last) bottom else bottom + radius)
-            card.draw(canvas)
+            val background = if (row.isSelected && selectedCard != null) selectedCard else card
+            background.setBounds(row.left, if (first) top else top - radius, row.right, if (last) bottom else bottom + radius)
+            background.draw(canvas)
             if (!last) {
                 val title = when (kind) {
                     ListKind.NODES, ListKind.RULES -> row.findViewById<View>(R.id.profile_name)

@@ -40,7 +40,9 @@ class ProfileCardQualityResourcesContractTest {
         assertFalse(byId.containsKey("profile_traffic_row"))
         assertFalse(byId.containsKey("profile_leaf"))
         assertTrue(byId.containsKey("a_node_flag"))
-        assertTrue(byId.containsKey("a_node_mark"))
+        assertFalse(byId.containsKey("a_node_mark"))
+        assertEquals("@id/a_node_actions", byId.getValue("profile_name").getAttributeNS(
+            "http://schemas.android.com/apk/res-auto", "layout_constraintEnd_toStartOf"))
         assertTrue(byId.getValue("a_node_reading").parentNode.isSameNode(byId.getValue("a_node_delay")))
         assertEquals("parent", byId.getValue("profile_name").getAttributeNS(
             "http://schemas.android.com/apk/res-auto", "layout_constraintStart_toStartOf"))

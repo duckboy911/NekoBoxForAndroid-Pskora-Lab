@@ -113,11 +113,8 @@ class StrategyPanel @JvmOverloads constructor(context: Context, attrs: android.u
                 contentDescription = if (rule == null) "${preset.title}策略未配置，默认关闭，请先选择出口" else "${preset.title}策略启用"
                 isChecked = rule?.enabled == true
                 isEnabled = rule != null
-                minimumWidth = 0
-                switchMinWidth = dp(40)
-                setPadding(0, 0, 0, 0)
                 setOnCheckedChangeListener { _, checked -> if (rule != null) toggle(rule, checked) }
-            }, LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
+            })
             row.addView(AppCompatImageButton(context).apply {
                 setImageResource(R.drawable.ic_strategy_delete_outline)
                 imageTintList = ColorStateList.valueOf(secondary)

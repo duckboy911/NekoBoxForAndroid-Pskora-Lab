@@ -42,7 +42,11 @@ assert set(re.findall(r'R\.id\.(\w+)', f)) <= ids
 assert {'profile_source_group', 'a_node_delay', 'profile_speedometer'} <= ids
 # C extracts only the display flag. The name and the diagnostic controls remain siblings.
 card = (root/'app/src/main/java/io/nekohasekai/sagernet/ui/NodeCard.kt').read_text(encoding='utf8')
-assert {'a_node_flag', 'a_node_mark', 'a_node_reading', 'profile_name'} <= ids
+assert {'a_node_flag', 'a_node_reading', 'profile_name'} <= ids
+assert 'a_node_mark' not in ids
+assert 'card.isSelected = selected' in card and 'R.color.a_node_selected' in card
+name = next(e for e in layout.iter() if view_id(e) == 'profile_name')
+assert name.get('{http://schemas.android.com/apk/res-auto}layout_constraintEnd_toStartOf') == '@id/a_node_actions'
 assert 'profileName.contentDescription = title' in card and 'aNodeFlag.flag = flag' in card
 container = next(e for e in layout.iter() if view_id(e) == 'container')
 assert {'a_node_flag', 'profile_name', 'a_node_actions'} <= {view_id(e) for e in container}

@@ -15,6 +15,7 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.setPadding
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
@@ -31,32 +32,7 @@ internal fun Toolbar.pageTools(activity: MainActivity, page: View, search: (() -
     contentInsetEndWithActions = 0
     val inset = resources.getDimensionPixelSize(R.dimen.lab_content_inset)
     updatePaddingRelative(start = inset, end = inset)
-    val cluster = LinearLayout(context).apply {
-        setBackgroundResource(R.drawable.a_nav_capsule)
-        elevation = dp2px(2).toFloat()
-        clipToOutline = true
-        setPadding(0)
-    }
-    fun tool(icon: Int, label: Int, action: () -> Unit) {
-        cluster.addView(AppCompatImageButton(context).apply {
-            setBackgroundResource(R.drawable.a_row_press)
-            setImageResource(icon)
-            setPadding(0)
-            contentDescription = context.getText(label)
-            setOnClickListener { action() }
-        }, dp2px(46), dp2px(46))
-    }
-    tool(R.drawable.a_sidebar, R.string.a_drawer) {
-        activity.binding.drawerLayout.openDrawer(GravityCompat.START)
-    }
-    if (search != null) tool(R.drawable.a_search, R.string.a_search_profiles, search)
-    addView(cluster, Toolbar.LayoutParams(WRAP_CONTENT, dp2px(46), Gravity.START or Gravity.CENTER_VERTICAL))
-    children.filterIsInstance<ActionMenuView>().firstOrNull()?.apply {
-        setBackgroundResource(R.drawable.a_nav_capsule)
-        elevation = dp2px(2).toFloat()
-        clipToOutline = true
-        setPadding(0)
-    }
+    installToolCapsules({ activity.binding.drawerLayout.openDrawer(GravityCompat.START) }, search)
     val text = AppCompatTextView(context).apply {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -83,6 +59,38 @@ internal fun Toolbar.pageTools(activity: MainActivity, page: View, search: (() -
         }
     }
     return text
+}
+
+internal fun Toolbar.installToolCapsules(openDrawer: () -> Unit, search: (() -> Unit)?) {
+    val size = resources.getDimensionPixelSize(R.dimen.a_page_tool_size)
+    fun View.styleCapsule() {
+        setBackgroundResource(R.drawable.a_nav_capsule)
+        elevation = dp2px(2).toFloat()
+        clipToOutline = true
+        setPadding(0)
+    }
+    val cluster = LinearLayout(context).apply { styleCapsule() }
+    fun tool(icon: Int, label: Int, action: () -> Unit) {
+        cluster.addView(AppCompatImageButton(context).apply {
+            setBackgroundResource(R.drawable.a_row_press)
+            setImageResource(icon)
+            setPadding(0)
+            contentDescription = context.getText(label)
+            setOnClickListener { action() }
+        }, size, size)
+    }
+    tool(R.drawable.a_sidebar, R.string.a_drawer, openDrawer)
+    if (search != null) tool(R.drawable.a_search, R.string.a_search_profiles, search)
+    addView(cluster, Toolbar.LayoutParams(WRAP_CONTENT, size, Gravity.START or Gravity.CENTER_VERTICAL))
+    children.filterIsInstance<ActionMenuView>().firstOrNull()?.apply {
+        styleCapsule()
+        // A wrap-content menu is measured at Toolbar's maxButtonHeight, not its items' height.
+        // Keep the system LayoutParams so expanding/collapsing search still works.
+        updateLayoutParams<Toolbar.LayoutParams> {
+            height = size
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+    }
 }
 
 /** Both titles have a real layout slot, so neither one can cover a toolbar button. */

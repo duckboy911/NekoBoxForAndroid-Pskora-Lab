@@ -116,6 +116,8 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                 ellipsize = TextUtils.TruncateAt.END
                 gravity = Gravity.CENTER
                 isFocusable = true
+                overScrollMode = View.OVER_SCROLL_NEVER
+                hideTabScrollbars()
                 setTextColor(colors)
                 compoundDrawablePadding = (2 * dp).toInt()
                 setCompoundDrawablesRelativeWithIntrinsicBounds(null, item.icon, null, null)
@@ -133,6 +135,19 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
             }
             addView(tab, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         }
+    }
+
+    private fun View.hideTabScrollbars() {
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        // Clear restored indicators before the window visibility event reaches the labels.
+        if (visibility == View.VISIBLE) {
+            for (i in 0 until childCount) getChildAt(i).hideTabScrollbars()
+        }
+        super.onWindowVisibilityChanged(visibility)
     }
 
     fun select(id: Int) {

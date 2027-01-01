@@ -78,6 +78,26 @@ class GlassNavigationBarTest {
         touch(MotionEvent.ACTION_UP, id)
     }
 
+    @Test fun restoredScrollbarsAreOffBeforeTheFirstVisibleFrame() {
+        assertEquals(4, bar.childCount)
+        repeat(3) {
+            bar.dispatchWindowVisibilityChanged(View.GONE)
+            for (i in 0 until bar.childCount) {
+                val tab = bar.getChildAt(i)
+                assertEquals(View.OVER_SCROLL_NEVER, tab.overScrollMode)
+                tab.isVerticalScrollBarEnabled = true
+                tab.isHorizontalScrollBarEnabled = true
+            }
+            bar.dispatchWindowVisibilityChanged(View.VISIBLE)
+            for (i in 0 until bar.childCount) {
+                val tab = bar.getChildAt(i)
+                assertFalse(tab.isVerticalScrollBarEnabled || tab.isHorizontalScrollBarEnabled)
+            }
+            assertTrue(bar.findViewById<View>(R.id.bottom_home).isSelected)
+            assertTrue(pages.isEmpty())
+        }
+    }
+
     @Test fun releasingDoesNotRestartTheSlideOrLoadAPageDuringTravel() {
         touch(MotionEvent.ACTION_DOWN, R.id.bottom_route)
         frames(8)
