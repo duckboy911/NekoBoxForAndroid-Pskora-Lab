@@ -1,11 +1,14 @@
 package io.nekohasekai.sagernet.ui
 
+import android.app.Activity
 import android.app.Application
+import android.content.Context
 import android.os.Looper
 import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.view.isVisible
@@ -14,10 +17,12 @@ import io.nekohasekai.sagernet.databinding.LayoutProfileBinding
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [28])
@@ -25,8 +30,8 @@ class NodeCardPresentationTest {
     private val active = NodeDiagnosticActions(latencyEnabled = true, speedVisible = true)
     private val inactive = active.copy(speedVisible = false)
 
-    private fun inflate(): LayoutProfileBinding {
-        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_SagerNet_Blue)
+    private fun inflate(base: Context = RuntimeEnvironment.getApplication()): LayoutProfileBinding {
+        val context = ContextThemeWrapper(base, R.style.Theme_SagerNet_Blue)
         return LayoutProfileBinding.inflate(LayoutInflater.from(context))
     }
 
@@ -119,8 +124,23 @@ class NodeCardPresentationTest {
     }
 
     @Config(qualifiers = "w412dp-h896dp-mdpi")
+    @LooperMode(LooperMode.Mode.PAUSED)
     @Test fun busyProbeConsumesRepeatedEdgeTapsWithoutSelectingTheRow() {
-        val ui = inflate()
+        // ACTION_UP posts performClick to the window handler. A detached view queues it
+        // until attachment, so idling the main looper alone cannot exercise the listener.
+        val host = Robolectric.buildActivity(Activity::class.java).setup()
+        try {
+            val ui = inflate(host.get())
+            host.get().setContentView(ui.root, ViewGroup.LayoutParams(376, ViewGroup.LayoutParams.WRAP_CONTENT))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(ui.aNodeDelay.isAttachedToWindow)
+            verifyProbeTaps(ui)
+        } finally {
+            host.pause().stop().destroy()
+        }
+    }
+
+    private fun verifyProbeTaps(ui: LayoutProfileBinding) {
         val card = NodeCard(ui, false)
         card.bindTitle(null, "Tokyo")
         card.bindReading("1288 ms", 1, null, null)
@@ -142,14 +162,18 @@ class NodeCardPresentationTest {
             val time = SystemClock.uptimeMillis()
             for (phase in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
                 val event = MotionEvent.obtain(time, time, phase, x.toFloat(), y.toFloat(), 0)
-                try { ui.root.dispatchTouchEvent(event) } finally { event.recycle() }
+                try { assertTrue(ui.root.dispatchTouchEvent(event)) } finally { event.recycle() }
             }
             shadowOf(Looper.getMainLooper()).idle()
         }
         val box = layout(false)
         assertEquals("1288 ms", ui.aNodeReading.text.toString())
         assertFalse(ui.profileStatus.isVisible || ui.aNodePulse.isVisible)
+        assertEquals(74, box[2] - box[0])
+        assertEquals(48, box[3] - box[1])
         tap((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+        assertEquals("First tap must start one test", 1, tests)
+        assertEquals("First tap must not select the row", 0, rowClicks)
         assertArrayEquals(box, layout(true))
         repeat(20) { i ->
             tap(if (i % 2 == 0) box[0] + 3 else box[2] - 3,
@@ -168,6 +192,9 @@ class NodeCardPresentationTest {
         assertArrayEquals(box, layout(false))
         assertTrue(ui.aNodeReading.isVisible)
         assertFalse(ui.profileStatus.isClickable)
+        tap((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+        assertEquals("Retry must reach the same button", 2, tests)
+        assertEquals(0, rowClicks)
         card.bindReading("36 ms", 1, null, null)
         card.bindActions(visible = false, pending = false, diagnostics = inactive)
         assertTrue(ui.profileStatus.isVisible)
