@@ -5,8 +5,8 @@
   "build_goarch": "arm64",
   "build_goos": "android",
   "build_tags": "with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api",
-  "built_source_head": "b5f88f2b499f0cb87e3b7979b386db64235786b0",
-  "built_source_tree": "69c12e1a62cbc5ac2b3a9c23034c7819403d0c22",
+  "built_source_head": "80174e5a6cb7f8301bbea71e15e241416738b7b0",
+  "built_source_tree": "2b9970706f7262a11ac03db36e5af01c41f6da73",
   "classes_jar_sha256": "82fd24fc75494f6d8940ebf109fab92cb51d13bd025afa721871b752ab2baa69",
   "core_version": "1.15.0-alpha.12-private-lab",
   "native_sha256": {
