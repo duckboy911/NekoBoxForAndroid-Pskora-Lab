@@ -119,7 +119,7 @@
 
                 <FrameLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1">
 
                     <TextView
@@ -139,7 +139,7 @@
                 <TextView
                     android:id="@+id/profile_status"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="6dp"
                     android:accessibilityLiveRegion="polite"
                     android:ellipsize="end"

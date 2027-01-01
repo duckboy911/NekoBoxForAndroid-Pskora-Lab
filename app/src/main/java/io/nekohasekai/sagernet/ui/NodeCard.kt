@@ -55,6 +55,12 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
                 }
                 profileType.textSize = 12f
             }
+            // Reserve one full line even when both labels are hidden. A failure showing
+            // the detail link must not recenter the probe under a repeated tap. Use the
+            // actual type metrics so larger system fonts can still expand the row.
+            aNodeMeta.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                height = maxOf(dp2px(19), profileType.lineHeight, profileStatus.lineHeight)
+            }
             if (grid) {
                 profileDiagnostics.orientation = LinearLayout.VERTICAL
                 for (rate in listOf(profileUploadSpeed, profileDownloadSpeed)) {
