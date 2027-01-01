@@ -15,7 +15,6 @@ import android.provider.OpenableColumns
 import android.text.SpannableStringBuilder
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.style.ForegroundColorSpan
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Menu
@@ -32,8 +31,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
-import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
+import androidx.core.view.updatePadding
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.drawerlayout.widget.DrawerLayout
@@ -85,7 +84,6 @@ import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.FixedGridLayoutManager
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.SubscriptionFoundException
-import io.nekohasekai.sagernet.ktx.alert
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColorAttr
@@ -100,7 +98,6 @@ import io.nekohasekai.sagernet.ktx.scrollTo
 import io.nekohasekai.sagernet.ktx.showAllowingStateLoss
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.ktx.startFilesForResult
-import io.nekohasekai.sagernet.ktx.tryToShow
 import io.nekohasekai.sagernet.ktx.USER_AGENT
 import io.nekohasekai.sagernet.plugin.PluginManager
 import io.nekohasekai.sagernet.ui.profile.ChainSettingsActivity
@@ -207,7 +204,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     @Volatile
     private var serviceSnapshot = DataStore.serviceState
-    private var home: CatIslandCard? = null
+    private var home: CenteredHeader? = null
     private var sessionClock: DashboardSessionClock? = null
     private var profileNameJob: Job? = null
     private var shownProfile = -1L
@@ -220,6 +217,7 @@ class ConfigurationFragment @JvmOverloads constructor(
     private val drawerListener = object : DrawerLayout.SimpleDrawerListener() {
         override fun onDrawerOpened(drawerView: View) = cancelExitCheck()
     }
+    private var menuPopup: PopupWindow? = null
     private var menuSheet: HomeMenuSheet? = null
 
     private data class ProfileStateSnapshot(
@@ -281,14 +279,14 @@ class ConfigurationFragment @JvmOverloads constructor(
         profileNameJob?.cancel()
         profileNameJob = viewLifecycleOwner.lifecycleScope.launch {
             val profile = withContext(Dispatchers.IO) { ProfileManager.getProfile(profileId) }
-            val name = profile?.displayName()?.let(::nodeDisplayTitle) ?: getString(R.string.a_no_profile)
+            val name = profile?.displayName()?.let(::titleWithoutFlag) ?: getString(R.string.a_no_profile)
             val preferred = state.connected && profile?.configBean?.type == 2
             ui.dashboardTestProfileName.maxLines = if (preferred) 2 else 1
             do {
                 val label = if (preferred) {
                     val service = main.connection.service
                     val member = withContext(Dispatchers.IO) { preferredRuntimeLabel(service, profileId) }
-                    "$name → $member"
+                    "$name → ${titleWithoutFlag(member)}"
                 } else name
                 if (profileId != dashboardProfile() || DataStore.serviceState != state) return@launch
                 if (ui.dashboardTestProfileName.text != label) ui.dashboardTestProfileName.text = label
@@ -448,10 +446,17 @@ class ConfigurationFragment @JvmOverloads constructor(
     private val nodeLatencyTickets = ConcurrentHashMap<Long, Long>()
     private val nodeLatencySequence = AtomicLong()
 
+    // A failed manual probe is presentation only. Never replace a stored ping, affect
+    // latency sorting or mark a working profile as removable on a transient failure.
+    internal val probeFailures = ConcurrentHashMap<Long, DashboardConnectionTestResult>()
+    @Volatile private var batchIds: Set<Long> = emptySet()
+    internal fun hasLatencyTicket(id: Long) = nodeLatencyTickets.containsKey(id) || id in batchIds
+
     private fun testNodeLatency(profile: ProxyEntity, mode: NodeLatencyMode = NodeLatencyMode.URL_TEST) {
-        if (preferredTestResults.isPending(profile.id)) return
+        if (preferredTestResults.isPending(profile.id) || profile.id in batchIds) return
         val ticket = nodeLatencySequence.incrementAndGet()
-        nodeLatencyTickets[profile.id] = ticket
+        if (nodeLatencyTickets.putIfAbsent(profile.id, ticket) != null) return
+        probeFailures.remove(profile.id)
         refreshLatencyRow(profile.id)
         runOnDefaultDispatcher {
             val previousStatus = profile.status
@@ -466,6 +471,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                 persistTestResult(profile)
             } catch (e: Exception) {
                 if (nodeLatencyTickets[profile.id] != ticket) return@runOnDefaultDispatcher
+                if (e !is CancellationException) probeFailures[profile.id] = dashboardConnectionTestFailure(e)
                 profile.status = previousStatus
                 profile.ping = previousPing
                 profile.error = previousError
@@ -478,9 +484,10 @@ class ConfigurationFragment @JvmOverloads constructor(
         }
     }
 
-    private fun refreshLatencyRow(id: Long) {
+    internal fun refreshLatencyRow(id: Long) {
         if (view == null || !::adapter.isInitialized) return
         adapter.groupFragments.values.forEach { it.adapter?.refreshProfileState(setOf(id)) }
+        adapter.preferredGroupFragments.values.forEach { it.refreshDiagnosticCards() }
     }
 
     fun startSpeedTestForProfile(profileId: Long, streams: Int) {
@@ -609,7 +616,7 @@ class ConfigurationFragment @JvmOverloads constructor(
     }
 
     private fun bindHome(ui: LayoutGroupListBinding) {
-        home = CatIslandCard(ui)
+        home = CenteredHeader(ui)
         sessionClock = DashboardSessionClock(ui.dashboardSessionTime, viewLifecycleOwner.lifecycleScope)
         val main = requireActivity() as MainActivity
         main.binding.drawerLayout.addDrawerListener(drawerListener)
@@ -625,6 +632,8 @@ class ConfigurationFragment @JvmOverloads constructor(
         }
         ui.dashboardTestCard.setOnClickListener { main.runDashboardConnectionTest() }
         ui.dashboardSessionTraffic.setOnClickListener { main.runDashboardConnectionTest() }
+        ui.dashboardDownloadCell.setOnClickListener { main.runDashboardConnectionTest() }
+        ui.dashboardTestProfileName.setOnClickListener { toolbar.performClick() }
         ui.dashboardPurity.setOnClickListener { showIPQualityForProfile(DataStore.currentProfile) }
         updateDashboardState()
     }
@@ -848,11 +857,6 @@ class ConfigurationFragment @JvmOverloads constructor(
         val context = requireContext()
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp2px(8), dp2px(6), dp2px(8), dp2px(6))
-            background = androidx.appcompat.content.res.AppCompatResources.getDrawable(
-                context, R.drawable.a_glass_panel
-            )
-            elevation = dp2px(10).toFloat()
         }
         lateinit var window: PopupWindow
         fun addAction(title: CharSequence, @androidx.annotation.DrawableRes icon: Int,
@@ -861,6 +865,11 @@ class ConfigurationFragment @JvmOverloads constructor(
             val row = layoutInflater.inflate(R.layout.layout_group_action_outline, content, false)
             row.findViewById<android.widget.ImageView>(R.id.group_action_icon).setImageResource(icon)
             row.findViewById<TextView>(R.id.group_action_title).text = title
+            if (icon == R.drawable.ic_group_action_delete_outline) {
+                val red = context.getColour(R.color.a_bad)
+                row.findViewById<TextView>(R.id.group_action_title).setTextColor(red)
+                row.findViewById<android.widget.ImageView>(R.id.group_action_icon).setColorFilter(red)
+            }
             row.contentDescription = title
             row.isEnabled = clickable
             row.alpha = if (clickable) 1f else 0.5f
@@ -917,43 +926,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             confirmDashboardGroupDeletion(group, position)
         }
         if (content.childCount == 0) return
-        val safe = android.graphics.Rect()
-        anchor.getWindowVisibleDisplayFrame(safe)
-        val root = anchor.rootView
-        val rootLocation = IntArray(2)
-        root.getLocationOnScreen(rootLocation)
-        androidx.core.view.ViewCompat.getRootWindowInsets(root)?.getInsets(
-            androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-        )?.let { insets ->
-            safe.left = maxOf(safe.left, rootLocation[0] + insets.left)
-            safe.top = maxOf(safe.top, rootLocation[1] + insets.top)
-            safe.right = minOf(safe.right, rootLocation[0] + root.width - insets.right)
-            safe.bottom = minOf(safe.bottom, rootLocation[1] + root.height - insets.bottom)
-        }
-        val location = IntArray(2)
-        anchor.getLocationOnScreen(location)
-        val margin = dp2px(8)
-        val gap = dp2px(6)
-        val availableWidth = (safe.width() - 2 * margin).coerceAtLeast(1)
-        val availableHeight = (location[1] - gap - safe.top - margin).coerceAtLeast(1)
-        content.measure(
-            View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
-        val popupWidth = content.measuredWidth.coerceIn(1, availableWidth)
-        val popupHeight = content.measuredHeight.coerceIn(1, availableHeight)
-        val scroll = android.widget.ScrollView(context).apply { addView(content) }
-        window = PopupWindow(scroll, popupWidth, popupHeight, true).apply {
-            isOutsideTouchable = true
-            elevation = dp2px(10).toFloat()
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-        }
-        val minX = safe.left + margin
-        val x = (location[0] + anchor.width / 2 - popupWidth / 2)
-            .coerceIn(minX, (safe.right - margin - popupWidth).coerceAtLeast(minX))
-        val y = (location[1] - popupHeight - gap).coerceAtLeast(safe.top + margin)
-        window.showAtLocation(requireView(), Gravity.NO_GRAVITY, x, y)
+        window = anchoredMenu(anchor, group.displayName(), content)
     }
 
     private val pendingDashboardUpdates = mutableSetOf<Long>()
@@ -1019,29 +992,29 @@ class ConfigurationFragment @JvmOverloads constructor(
     }
 
     private fun bindToolbar() {
-        val config = resources.configuration
-        if (config.screenWidthDp >= 360 && config.fontScale <= 1.1f) toolbar.setLogo(R.drawable.a_toolbar_logo)
-        if (config.screenWidthDp < 350 || config.fontScale > 1.1f) {
-            toolbar.setTitleTextAppearance(requireContext(), R.style.LabToolbarTitle_Compact)
-        }
         toolbar.inflateMenu(R.menu.add_profile_menu)
         toolbar.menu.findItem(R.id.action_global_mode)?.isChecked = DataStore.globalMode
         toolbar.setOnMenuItemClickListener(this)
         for (id in listOf(R.id.action_add, R.id.action_misc)) {
             val item = toolbar.menu.findItem(id)
-            item.actionView = homeMenuButton(toolbar, item) {
-                if (menuSheet == null) {
+            item.actionView = homeMenuButton(toolbar, item) { anchor ->
+                if (menuSheet == null && menuPopup == null) {
                     cancelExitCheck()
                     prepareDisplayMenu()
-                    val sheet = HomeMenuSheet(toolbar, item)
-                    menuSheet = sheet
-                    sheet.setOnDismissListener { menuSheet = null }
-                    sheet.show()
+                    menuPopup = toolbar.showHomeActions(anchor, item) { nested ->
+                        val sheet = HomeMenuSheet(toolbar, item, nested) { anchor.performClick() }
+                        menuSheet = sheet
+                        sheet.setOnDismissListener { menuSheet = null }
+                        sheet.show()
+                    }.apply { setOnDismissListener { menuPopup = null } }
                 }
             }
         }
         val item = toolbar.menu.findItem(R.id.action_search)
         val searchView = item.actionView as SearchView
+        item.isVisible = false
+        val title = toolbar.pageTools(requireActivity() as MainActivity, requireView()) { item.expandActionView() }
+        home?.bindTitle(title)
         searchView.setOnQueryTextListener(this)
         searchView.maxWidth = Int.MAX_VALUE
         searchView.queryHint = getString(R.string.a_search_profiles)
@@ -1053,6 +1026,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                 if (!active) searchView.setQuery("", false)
                 searchActive = active
                 back.isEnabled = active
+                toolbar.menu.findItem(R.id.action_add).isVisible = !active
+                toolbar.menu.findItem(R.id.action_misc).isVisible = !active
+                home?.ui?.dashboardScrollHeader?.setExpanded(true, false)
                 home?.ui?.dashboardConnectionCard?.isVisible = !active
                 if (active) cancelExitCheck()
                 syncSessionClock()
@@ -1105,13 +1081,11 @@ class ConfigurationFragment @JvmOverloads constructor(
         val ui = LayoutGroupListBinding.bind(view)
         groupPager = ui.groupPager
         tabLayout = ui.groupTab
-        val primary = requireContext().getColorAttr(R.attr.colorPrimary)
-        tabLayout.setTabTextColors(requireContext().getColour(R.color.a_muted),
-            if (ColorUtils.calculateContrast(Color.WHITE, primary) >= 4.5) Color.WHITE else Color.BLACK)
         if (select) {
             ui.dashboardConnectionCard.isGone = true
             toolbar.setTitle(titleRes)
             toolbar.setNavigationIcon(R.drawable.ic_navigation_close)
+            toolbar.setNavigationContentDescription(R.string.a_close)
             toolbar.setNavigationOnClickListener { requireActivity().finish() }
         } else {
             bindHome(ui)
@@ -1127,17 +1101,24 @@ class ConfigurationFragment @JvmOverloads constructor(
 
         tabs = TabLayoutMediator(tabLayout, groupPager) { tab, position ->
             if (adapter.groupList.size > position) {
-                tab.text = adapter.groupList[position].displayName()
+                ui.groupTab.label(tab, adapter.groupList[position].displayName())
             }
             installGroupTabInteractions(tab, position)
         }.also { it.attach() }
 
         toolbar.setOnClickListener {
+            if (searchActive) return@setOnClickListener
+            ui.dashboardScrollHeader.setExpanded(true, true)
+            val groupId = adapter.groupList.getOrNull(groupPager.currentItem)?.id ?: return@setOnClickListener
+            adapter.preferredGroupFragments[groupId]?.let {
+                it.locateActiveMember()
+                return@setOnClickListener
+            }
             val fragment = getCurrentGroupFragment() ?: return@setOnClickListener
             val selectedProxy = selectedItem?.id ?: DataStore.selectedProxy
             val index = fragment.adapter?.configurationIdList?.indexOf(selectedProxy) ?: return@setOnClickListener
             val layout = fragment.layoutManager
-            val visible = layout.findFirstVisibleItemPosition()..layout.findLastVisibleItemPosition()
+            val visible = layout.findFirstCompletelyVisibleItemPosition()..layout.findLastCompletelyVisibleItemPosition()
             if (index >= 0 && index !in visible) fragment.configurationListView.scrollTo(index, true)
             else fragment.configurationListView.scrollTo(0)
         }
@@ -1175,7 +1156,10 @@ class ConfigurationFragment @JvmOverloads constructor(
         cancelExitCheck()
         exitSheet?.dismiss()
         exitSheet = null
+        menuPopup?.dismiss()
+        menuPopup = null
         menuSheet?.dismiss()
+        menuSheet = null
         home = null
         shownProfile = -1L
         searchActive = false
@@ -1550,6 +1534,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                     val toClear = mutableListOf<ProxyEntity>()
                     if (profiles.isNotEmpty()) for (profile in profiles) {
                         nodeLatencyTickets.remove(profile.id)
+                        probeFailures.remove(profile.id)
                         if (profile.status != 0) {
                             profile.status = 0
                             profile.ping = 0
@@ -1742,9 +1727,18 @@ class ConfigurationFragment @JvmOverloads constructor(
 
         var kind = "URLTest"
         private val tickets = ConcurrentHashMap<Long, Long>()
-        fun finishPending() = preferredTestResults.finishPending(tickets)
+        fun finishPending() {
+            preferredTestResults.finishPending(tickets)
+            batchIds = emptySet()
+            runOnMainDispatcher { if (view != null) refreshDiagnosticCards() }
+        }
         fun begin(profiles: List<ProxyEntity>) {
-            profiles.forEach { tickets[it.id] = preferredTestResults.begin(it.id, kind) }
+            batchIds = profiles.mapTo(mutableSetOf()) { it.id }
+            profiles.forEach {
+                probeFailures.remove(it.id)
+                tickets[it.id] = preferredTestResults.begin(it.id, kind)
+            }
+            runOnMainDispatcher { if (view != null) refreshDiagnosticCards() }
         }
         val results: MutableSet<ProxyEntity> = ConcurrentHashMap.newKeySet()
         var proxyN = 0
@@ -2467,6 +2461,8 @@ class ConfigurationFragment @JvmOverloads constructor(
             listLayout = view as NodeListLayout
             configurationListView = view.findViewById(R.id.configuration_list)
             configurationListView.isNestedScrollingEnabled = true
+            (activity as? MainActivity)?.let { configurationListView.updatePadding(bottom = it.homeInset) }
+            configurationListView.addItemDecoration(CardGroups(requireContext(), ListKind.NODES))
             setupLayoutManager()
             configurationListView.layoutManager = layoutManager
             val current = ConfigurationAdapter()
@@ -2737,7 +2733,10 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             fun remove(index: Int) {
                 val id = configurationIdList.removeAt(index)
-                (parentFragment as? ConfigurationFragment)?.nodeLatencyTickets?.remove(id)
+                (parentFragment as? ConfigurationFragment)?.let {
+                    it.nodeLatencyTickets.remove(id)
+                    it.probeFailures.remove(id)
+                }
                 notifyItemRemoved(index)
                 refreshNeighbours(index)
             }
@@ -2866,7 +2865,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
         inner class ConfigurationHolder(
             private val binding: LayoutProfileBinding,
-            grid: Boolean,
+            private val grid: Boolean,
         ) : RecyclerView.ViewHolder(binding.root) {
             lateinit var entity: ProxyEntity
                 private set
@@ -2881,23 +2880,16 @@ class ConfigurationFragment @JvmOverloads constructor(
                     if (select) (requireActivity() as SelectCallback).returnProfile(entity.id)
                     else selectProfile(entity)
                 }
-                binding.profileStatus.setOnClickListener {
-                    if (entity.status == 3) alert(entity.error ?: getString(R.string.unavailable)).tryToShow()
-                }
                 visuals.setOnSpeedTest { streams ->
                     configuration?.startSpeedTestForProfile(entity.id, streams)
                 }
                 lightningButton.setOnClickListener {
-                    lightningButton.playGreenPulse()
                     configuration?.testNodeLatency(entity, nodeLatencyMode(longPress = false))
                 }
                 lightningButton.setOnLongClickListener {
-                    lightningButton.playGreenPulse()
                     configuration?.testNodeLatency(entity, nodeLatencyMode(longPress = true))
                     true
                 }
-                binding.edit.setOnClickListener { editProfile(entity) }
-                binding.remove.setOnClickListener { removeProfile(entity.id) }
                 binding.doubleColumnMenu.setOnClickListener { showDoubleColumnMenu(it, entity.id) }
                 binding.doubleColumnMenu.setOnLongClickListener {
                     if (!diagnostics(entity.id).speedVisible) return@setOnLongClickListener false
@@ -2905,7 +2897,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                     configuration?.startSpeedTestForProfile(entity.id, nodeSpeedTestStreams(true))
                     true
                 }
-                binding.share.setOnClickListener { showShareMenu(it, entity) }
                 armManualDrag(card, this)
             }
 
@@ -2926,19 +2917,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                     adapter?.neighbourHasMiddleRow(bindingAdapterPosition) == true -> View.INVISIBLE
                     else -> View.GONE
                 }
-                profileStatus.isVisible = profile.status > 0
-                profileStatus.isFocusable = profile.status == 3
-                profileStatus.isClickable = profile.status == 3
-                profileStatus.setTextColor(card.context.getColour(if (profile.status == 1) R.color.a_good else R.color.a_bad))
-                profileStatus.text = when (profile.status) {
-                    1 -> getString(R.string.a_node_latency_ms, profile.ping)
-                    2 -> profile.error
-                    3 -> {
-                        val error = profile.error.orEmpty()
-                        Protocols.genFriendlyMsg(error).takeIf { it != error } ?: getString(R.string.unavailable)
-                    }
-                    else -> ""
-                }
                 bindProfileState()
             }
 
@@ -2952,10 +2930,19 @@ class ConfigurationFragment @JvmOverloads constructor(
                     pf.serviceSnapshot, entity.id, pf.selectedProxySnapshot, pf.currentProfileSnapshot,
                 )
                 val selected = pf.isSelectedProfile(entity.id)
-                val editable = !select && !nodeActionsLocked(pf.serviceSnapshot, selected, pf.currentProfileSnapshot == entity.id)
+                val value = when (entity.status) {
+                    1 -> getString(R.string.a_node_latency_ms, entity.ping)
+                    2 -> entity.error?.takeIf { it.isNotBlank() } ?: getString(R.string.connection_test_timeout_error)
+                    3 -> {
+                        val error = entity.error.orEmpty()
+                        Protocols.genFriendlyMsg(error).takeIf { it != error } ?: getString(R.string.unavailable)
+                    }
+                    else -> ""
+                }
+                visuals.bindReading(value, entity.status, entity.error, pf.probeFailures[entity.id])
                 visuals.bindActions(
-                    visible = !select, editable = editable, shareable = shareable(entity),
-                    pending = pf.nodeLatencyTickets.containsKey(entity.id) || preferredTestResults.isPending(entity.id),
+                    visible = !select,
+                    pending = pf.hasLatencyTicket(entity.id) || preferredTestResults.isPending(entity.id),
                     diagnostics = actions,
                     rates = if (actions.speedVisible) pf.speedDisplayFor(entity.id) else null,
                 )
@@ -3033,13 +3020,14 @@ class ConfigurationFragment @JvmOverloads constructor(
             private fun showDoubleColumnMenu(anchor: View, id: Long) {
                 val actions = diagnostics(id)
                 val editable = !locked(id)
+                val current = adapter?.configurationList?.get(id) ?: return
                 showUpwardActionMenu(anchor, listOf(
                     UpwardAction(R.id.action_speed_test, getString(R.string.profile_speedometer_description),
-                        R.drawable.ic_profile_speedometer_outline, actions.speedVisible),
+                        R.drawable.ic_profile_speedometer_outline, visible = grid && actions.speedVisible),
                     UpwardAction(R.id.action_edit, getString(R.string.edit), R.drawable.ic_profile_edit_outline, editable),
-                    UpwardAction(R.id.action_share, getString(R.string.share), R.drawable.ic_profile_share_outline),
+                    UpwardAction(R.id.action_share, getString(R.string.share), R.drawable.ic_profile_share_outline, visible = grid || shareable(current)),
                     UpwardAction(R.id.action_delete, getString(R.string.delete), R.drawable.ic_profile_delete_outline, editable),
-                )) { actionId ->
+                ), current.displayName()) { actionId ->
                     val current = adapter?.configurationList?.get(id) ?: return@showUpwardActionMenu
                     when (actionId) {
                         R.id.action_speed_test -> (parentFragment as? ConfigurationFragment)

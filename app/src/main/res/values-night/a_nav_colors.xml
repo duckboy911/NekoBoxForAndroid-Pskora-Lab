@@ -2,6 +2,6 @@
     <color name="a_nav_scrim">#82000000</color>
     <color name="a_nav_lens">#1AFFFFFF</color>
     <color name="a_nav_lift">#6B595960</color>
-    <color name="a_nav_label">#D9DAE0</color>
-    <color name="a_nav_fade_edge">#00101012</color>
+    <color name="a_nav_label">#F6F6F8</color>
+    <color name="a_nav_fade_edge">#00000000</color>
 </resources>

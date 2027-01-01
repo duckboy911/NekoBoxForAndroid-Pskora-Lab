@@ -20,6 +20,9 @@
     <string name="a_test">Test</string>
     <string name="a_testing">Testing</string>
     <string name="a_total">Total %1$s</string>
+    <string name="a_sent">Uploaded %1$s</string>
+    <string name="a_received">Downloaded %1$s</string>
+    <string name="a_drawer">Open sidebar</string>
     <string name="a_latency">Latency</string>
     <string name="a_upload">Upload</string>
     <string name="a_download">Download</string>
@@ -32,6 +35,7 @@
     <string name="a_test_timeout">Timeout · Retry  ›</string>
     <string name="a_test_failed">Failed: %1$s · Retry  ›</string>
     <string name="a_failure">Failed</string>
+    <string name="a_done">Done</string>
     <string name="a_close">Close</string>
     <string name="a_back">Back</string>
     <string name="a_search_profiles">Search all profiles</string>
@@ -85,45 +89,46 @@
     <style name="AHomeMetricCell">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:gravity">center_horizontal</item>
+        <item name="android:gravity">center</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/a_row_press</item>
     </style>
-    <style name="AHomeText.Direction">
-        <item name="android:layout_height">20dp</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:drawablePadding">4dp</item>
-        <item name="android:textColor">@color/a_island_dim</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textSize">13sp</item>
+    <style name="AHomeText.State">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="autoSizeTextType">uniform</item>
         <item name="autoSizeMinTextSize">10sp</item>
-        <item name="autoSizeMaxTextSize">13sp</item>
+        <item name="autoSizeMaxTextSize">15sp</item>
         <item name="autoSizeStepGranularity">1sp</item>
     </style>
     <style name="AHomeText.Rate">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">29dp</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">26dp</item>
+        <item name="android:drawablePadding">2dp</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/a_ink</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textSize">22sp</item>
+        <item name="fontFamily">@font/inter_semibold</item>
+        <item name="android:textSize">18sp</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="autoSizeTextType">uniform</item>
         <item name="autoSizeMinTextSize">12sp</item>
-        <item name="autoSizeMaxTextSize">22sp</item>
+        <item name="autoSizeMaxTextSize">18sp</item>
         <item name="autoSizeStepGranularity">1sp</item>
     </style>
     <style name="AHomeText.Total">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">19dp</item>
         <item name="android:gravity">center</item>
-        <item name="android:textColor">@color/a_island_dim</item>
+        <item name="android:textColor">@color/a_muted</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="autoSizeTextType">uniform</item>
         <item name="autoSizeMinTextSize">9sp</item>
-        <item name="autoSizeMaxTextSize">12sp</item>
+        <item name="autoSizeMaxTextSize">13sp</item>
         <item name="autoSizeStepGranularity">1sp</item>
     </style>
 </resources>

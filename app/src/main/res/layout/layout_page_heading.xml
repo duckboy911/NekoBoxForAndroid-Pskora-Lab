@@ -1,0 +1,25 @@
+<com.google.android.material.appbar.AppBarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/page_title_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/a_surface"
+    app:elevation="0dp"
+    app:liftOnScroll="false">
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/page_heading"
+        style="@style/AHomeText"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/lab_content_inset"
+        android:paddingEnd="@dimen/lab_content_inset"
+        android:textColor="@color/a_ink"
+        android:textSize="31sp"
+        android:textStyle="bold"
+        app:autoSizeMaxTextSize="31sp"
+        app:autoSizeMinTextSize="17sp"
+        app:autoSizeTextType="uniform"
+        app:layout_scrollFlags="scroll" />
+</com.google.android.material.appbar.AppBarLayout>

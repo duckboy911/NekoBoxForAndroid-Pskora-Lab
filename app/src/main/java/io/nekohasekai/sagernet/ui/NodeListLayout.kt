@@ -19,13 +19,10 @@ internal fun groupPageId(groupId: Long, preferredSearchId: Long?): Long =
 internal val nodeDelayOrder = compareBy<ProxyEntity> { if (it.status == 1) it.ping else Int.MAX_VALUE }
     .thenBy { it.userOrder }
 
-/** Keep the flag inline. Only hide decorative bars between a leading flag and the title. */
+/** Normalize a display label without modifying the stored/exported name. */
 internal fun nodeDisplayTitle(name: String): String {
-    // A flag is a pair of regional indicators, each taking two UTF-16 code units.
-    if (name.length <= 4 || name.codePointAt(0) !in 0x1F1E6..0x1F1FF ||
-        name.codePointAt(2) !in 0x1F1E6..0x1F1FF
-    ) return name
-    val flagEnd = if (name[4] == '\uFE0F') 5 else 4
+    val flagEnd = flagLength(name)
+    if (flagEnd == 0) return name
     var end = flagEnd
     var divider = false
     while (end < name.length) {
@@ -36,6 +33,23 @@ internal fun nodeDisplayTitle(name: String): String {
     }
     if (!divider) return name
     return name.replaceRange(flagEnd, end, if (end == name.length) "" else " ")
+}
+
+// Two regional indicators; a variation selector is part of the same display glyph.
+private fun flagLength(title: String): Int {
+    if (title.length <= 4 || title.codePointAt(0) !in 0x1F1E6..0x1F1FF ||
+        title.codePointAt(2) !in 0x1F1E6..0x1F1FF) return 0
+    return if (title[4] == '\uFE0F') 5 else 4
+}
+
+internal fun leadingFlag(title: String): String {
+    val end = flagLength(title)
+    return if (end == 0 || title.substring(end).isBlank()) "" else title.substring(0, end)
+}
+
+internal fun titleWithoutFlag(name: String): String {
+    val normalized = nodeDisplayTitle(name)
+    return normalized.removePrefix(leadingFlag(normalized)).trimStart()
 }
 
 internal fun nodeActionsLocked(state: BaseService.State, selected: Boolean, current: Boolean) =
@@ -84,7 +98,8 @@ class NodeListLayout(context: Context, attrs: AttributeSet) : FrameLayout(contex
                     return event.rawX.toInt() - screenPosition[0] in 0 until controls.width &&
                             event.rawY.toInt() - screenPosition[1] in 0 until controls.height
                 }
-                pressedControls = pressingInside(R.id.a_node_actions) || pressingInside(R.id.profile_diagnostics)
+                pressedControls = pressingInside(R.id.a_node_actions) || pressingInside(R.id.profile_diagnostics) ||
+                        pressingInside(R.id.profile_status)
                 schedule()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {

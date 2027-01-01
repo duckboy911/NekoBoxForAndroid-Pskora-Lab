@@ -20,80 +20,70 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/a_card_bg"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
 
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:drawablePadding="6dp"
-                    android:gravity="center_vertical"
-                    android:text="@string/a_exit_ip"
-                    android:textSize="13sp"
-                    android:textColor="@color/a_muted"
-                    app:drawableStartCompat="@drawable/a_shield" />
+                    android:layout_weight="3"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/address"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textDirection="ltr"
-                    android:textColor="@color/a_ink"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        style="@style/a_section_detail"
+                        android:text="@string/a_exit_ip" />
 
-                <TextView
-                    android:id="@+id/location"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="@color/a_muted"
-                    android:textSize="14sp" />
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/address"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/a_ink"
+                        android:textDirection="ltr"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="22sp"
+                        app:autoSizeMinTextSize="14sp"
+                        app:autoSizeTextType="uniform" />
+
+                    <TextView
+                        android:id="@+id/location"
+                        style="@style/a_section_detail"
+                        android:layout_marginTop="5dp" />
+                </LinearLayout>
 
                 <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_width="1px"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@color/a_line" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_weight="2"
+                    android:orientation="vertical">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/a_exit_score"
-                            android:textColor="@color/a_ink"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/score_help"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/a_exit_score_help"
-                            android:textColor="@color/a_muted"
-                            android:textSize="13sp" />
-                    </LinearLayout>
+                    <TextView
+                        style="@style/a_section_detail"
+                        android:text="@string/a_exit_score" />
 
                     <TextView
                         android:id="@+id/score"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
                         android:textColor="@color/a_ink"
-                        android:textSize="31sp"
+                        android:textSize="27sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/score_help"
+                        style="@style/a_section_detail"
+                        android:text="@string/a_exit_score_help" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -147,14 +137,36 @@
         android:textColor="@color/a_muted"
         android:textSize="12sp" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/retry"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="52dp"
-        android:text="@string/a_exit_retry"
-        android:textAllCaps="false"
-        android:visibility="invisible"
-        app:icon="@drawable/a_section_refresh"
-        app:iconGravity="textStart" />
+        android:baselineAligned="false"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry"
+            style="@style/a_section_mini_button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:minHeight="52dp"
+            android:text="@string/a_exit_retry"
+            android:visibility="invisible"
+            app:backgroundTint="@color/a_card"
+            app:cornerRadius="25dp"
+            app:icon="@drawable/a_section_refresh"
+            app:iconGravity="textStart" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/exit_done"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="52dp"
+            android:text="@string/a_done"
+            android:textAllCaps="false"
+            app:cornerRadius="25dp" />
+    </LinearLayout>
 </LinearLayout>

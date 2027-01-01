@@ -36,10 +36,12 @@ class ProfileCardQualityResourcesContractTest {
             "profile_upload_speed", "profile_download_speed", "profile_diagnostics", "profile_speedometer",
             "a_node_meta", "a_node_actions", "a_node_delay", "a_node_pulse", "a_node_progress")
             .forEach { assertNotNull("missing shared id $it", byId[it]) }
-        assertEquals("11sp", byId.getValue("profile_type").android("textSize"))
+        assertEquals("13sp", byId.getValue("profile_type").android("textSize"))
         assertFalse(byId.containsKey("profile_traffic_row"))
         assertFalse(byId.containsKey("profile_leaf"))
-        assertFalse(byId.containsKey("a_node_flag"))
+        assertTrue(byId.containsKey("a_node_flag"))
+        assertTrue(byId.containsKey("a_node_mark"))
+        assertTrue(byId.getValue("a_node_reading").parentNode.isSameNode(byId.getValue("a_node_delay")))
         assertEquals("parent", byId.getValue("profile_name").getAttributeNS(
             "http://schemas.android.com/apk/res-auto", "layout_constraintStart_toStartOf"))
         val menu = elements("src/main/res/menu/double_column_item_menu.xml").map { it.android("id") }
@@ -57,8 +59,8 @@ class ProfileCardQualityResourcesContractTest {
         for (id in listOf("profile_speedometer", "a_node_delay")) {
             val button = byId.getValue(id)
             assertTrue(button.parentNode.isSameNode(actions))
-            assertEquals("44dp", button.android("layout_width"))
-            assertEquals("44dp", button.android("layout_height"))
+            assertEquals(if (id == "a_node_delay") "74dp" else "44dp", button.android("layout_width"))
+            assertEquals("48dp", button.android("layout_height"))
         }
         val speed = byId.getValue("profile_speedometer")
         assertEquals(controls.indexOf(speed) + 1, controls.indexOf(byId.getValue("a_node_delay")))

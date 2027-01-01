@@ -81,6 +81,12 @@ class MainActivity : ThemedActivity(),
     lateinit var navigation: NavigationView
     private var currentMainFragment: ToolbarFragment? = null
     private var stripInset = 0
+    internal var homeInset = 0
+        private set
+
+    internal fun clearDock(scroll: View) {
+        scroll.updatePadding(bottom = stripInset)
+    }
     private var lastUiState = BaseService.State.Idle
     private var metricsTarget = 0L
     internal var metricsGeneration = 0L
@@ -102,6 +108,8 @@ class MainActivity : ThemedActivity(),
             upload = null
             download = null
             binding.vpnNodeName.text = ""
+            binding.vpnFlag.flag = ""
+            binding.vpnDot.isVisible = true
         }
         dashboardHealth.serviceChanged(target, DataStore.serviceState.connected)
         if (!binding.vpnPanel.isVisible) return
@@ -109,10 +117,14 @@ class MainActivity : ThemedActivity(),
         if (binding.vpnNodeName.text.isEmpty()) binding.vpnNodeName.setText(R.string.a_loading_profile)
         lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) {
-                ProfileManager.getProfile(target)?.displayName() ?: getString(R.string.a_no_profile)
+                ProfileManager.getProfile(target)?.displayName()?.let(::nodeDisplayTitle) ?: getString(R.string.a_no_profile)
             }
-            if (generation == metricsGeneration && binding.vpnNodeName.text != name && target == targetProfile()) {
-                binding.vpnNodeName.text = name
+            if (generation == metricsGeneration && target == targetProfile()) {
+                val flag = leadingFlag(name)
+                if (binding.vpnFlag.flag != flag) binding.vpnFlag.flag = flag
+                binding.vpnDot.isVisible = flag.isEmpty()
+                val title = name.removePrefix(flag).trimStart()
+                if (binding.vpnNodeName.text != title) binding.vpnNodeName.text = title
             }
         }
         renderVpnMetrics()
@@ -124,7 +136,7 @@ class MainActivity : ThemedActivity(),
         val service = DataStore.serviceState
         val busy = service == BaseService.State.Connecting || service == BaseService.State.Stopping
         binding.vpnControlStrip.isEnabled = connectionTestResult != DashboardConnectionTestResult.Testing
-        binding.fab.changeState(service, tone.background, tone.foreground)
+        binding.fab.changeState(service)
         binding.fabProgress.isVisible = busy
         binding.vpnDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, tone.indicator(busy)))
         val state = getString(tone.label(service))
@@ -163,11 +175,11 @@ class MainActivity : ThemedActivity(),
         val compact = config.screenHeightDp <= 520
         val sideBySide = compact && config.screenWidthDp >= 480
         val maxWidth = if (sideBySide) 780 else 580
-        val side = dp2px(maxOf(14, (config.screenWidthDp - maxWidth) / 2))
+        val side = dp2px(maxOf(20, (config.screenWidthDp - maxWidth) / 2))
         val gap = dp2px(if (compact) 6 else 8)
-        val barHeight = dp2px(if (compact) 54 else 66)
+        val barHeight = dp2px(if (compact) 54 else 65)
         val panelHeight = maxOf(
-            barHeight,
+            dp2px(if (compact) 54 else 58),
             binding.vpnNodeName.lineHeight + 2 * binding.vpnMetrics.lineHeight + dp2px(8),
         )
         binding.navigationCapsule.updateLayoutParams<CoordinatorLayout.LayoutParams> {
@@ -191,7 +203,12 @@ class MainActivity : ThemedActivity(),
                 weight = 1f
             }
         }
-        stripInset = dp2px(16) + panelHeight + if (sideBySide) 0 else barHeight + gap
+        // All four main scroll surfaces pass behind the dock. Leave room for its actual
+        // dimensions, the outer margin, and a final breathing gap after the last row.
+        val tail = dp2px(if (compact) 18 else 25)
+        homeInset = tail + barHeight
+        stripInset = tail + panelHeight + if (sideBySide) 0 else barHeight + gap
+        binding.fragmentHolder.bindDock(binding.navigationCapsule, binding.bottomNavigation)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { _, insets ->
             val bars = insets.getInsets(
@@ -259,7 +276,6 @@ class MainActivity : ThemedActivity(),
         }
 
         binding.fab.setOnClickListener {
-            binding.fab.playGreenPulse()
             if (DataStore.serviceState.canStop) stopDashboardConnection() else requestDashboardConnection()
         }
         binding.stats.setOnClickListener { if (DataStore.serviceState.connected) binding.stats.testConnection() }
@@ -654,13 +670,16 @@ class MainActivity : ThemedActivity(),
         }
         binding.bottomNavigation.select(selected)
         val showStrip = selected != R.id.bottom_home
-        if (binding.vpnPanel.isVisible == showStrip) return false
+        val changed = binding.vpnPanel.isVisible != showStrip
         binding.vpnPanel.isVisible = showStrip
-        binding.navFade.isVisible = !showStrip
-        binding.fragmentHolder.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-            bottomMargin = if (showStrip) stripInset else 0
+        val params = binding.fragmentHolder.layoutParams as CoordinatorLayout.LayoutParams
+        // Secondary tools may not scroll. Keep their entire viewport above both controls.
+        val inset = if (selected == View.NO_ID) stripInset else 0
+        if (params.bottomMargin != inset) {
+            params.bottomMargin = inset
+            binding.fragmentHolder.layoutParams = params
         }
-        return true
+        return changed
     }
 
     private fun syncMainControls(

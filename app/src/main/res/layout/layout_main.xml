@@ -17,7 +17,7 @@
         android:clipToPadding="false"
         android:background="@color/a_surface">
 
-        <androidx.coordinatorlayout.widget.CoordinatorLayout
+        <io.nekohasekai.sagernet.widget.GlassPageHost
             android:id="@+id/fragment_holder"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -81,7 +81,7 @@
         <View
             android:id="@+id/nav_fade"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/main_list_padding_bottom"
+            android:layout_height="22dp"
             android:layout_gravity="bottom"
             android:background="@drawable/a_nav_fade"
             android:importantForAccessibility="no" />
@@ -93,7 +93,7 @@
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginStart="14dp"
             android:layout_marginEnd="14dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="12dp"
             android:clipChildren="false"
             android:gravity="center_vertical"
             android:orientation="vertical">
@@ -135,6 +135,12 @@
                             android:layout_height="8dp"
                             android:layout_marginEnd="8dp"
                             android:background="@drawable/a_nav_dot" />
+                        <io.nekohasekai.sagernet.widget.NodeFlag
+                            android:id="@+id/vpn_flag"
+                            android:layout_width="25dp"
+                            android:layout_height="17dp"
+                            android:layout_marginEnd="7dp"
+                            android:visibility="gone" />
                         <TextView
                             android:id="@+id/vpn_node_name"
                             android:includeFontPadding="false"
@@ -160,17 +166,12 @@
                 </LinearLayout>
 
                 <FrameLayout
-                    android:layout_width="48dp"
+                    android:layout_width="60dp"
                     android:layout_height="48dp">
                     <io.nekohasekai.sagernet.widget.ServiceButton
                         android:id="@+id/fab"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        app:backgroundTint="@color/a_power_off"
-                        app:elevation="1dp"
-                        app:fabCustomSize="48dp"
-                        app:pressedTranslationZ="1dp"
-                        app:srcCompat="@drawable/a_power" />
+                        android:layout_height="match_parent" />
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/fabProgress"
                         android:layout_width="wrap_content"

@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.Build
 import android.text.TextUtils
 import android.util.AttributeSet
@@ -24,6 +23,7 @@ import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.widget.TextViewCompat
 import io.nekohasekai.sagernet.R
@@ -109,8 +109,8 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
             val tab = AppCompatTextView(context).apply {
                 id = item.itemId
                 text = item.title
-                textSize = 12f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                textSize = 11.5f
+                typeface = ResourcesCompat.getFont(context, R.font.inter_semibold)
                 maxLines = 1
                 includeFontPadding = false
                 ellipsize = TextUtils.TruncateAt.END
@@ -244,7 +244,9 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (position.isNaN()) return
-        val half = getChildAt(0).width * (1f + .05f * lift + stretch) / 2f
+        val room = minOf(position, width - position) - dp
+        val half = minOf(room, getChildAt(0).width * (1f + .05f * lift + stretch) / 2f)
+        if (half <= 0f) return
         val inset = if (height <= 55 * dp) 3f else 5f
         val top = dp * (inset - lift + stretch * 12f)
         val radius = height / 2f

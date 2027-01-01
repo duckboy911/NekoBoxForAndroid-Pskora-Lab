@@ -82,14 +82,16 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             holder.sourceGroup.isVisible = node != null
             // status/ping are the persisted test of this exact source ID. Never use owner.ping
             // or invoke urlTest on opening this page. Errors stay compact, without endpoint detail.
-            holder.health.text = node?.let { preferredTestResults.numericLabel(it.id, it.status, it.ping) }.orEmpty()
-            holder.health.isVisible = holder.health.text.isNotBlank()
-            holder.health.contentDescription = holder.health.text
-            holder.health.setTextColor(when (node?.let { preferredTestResults.tone(it.id, it.status) }) {
-                PreferredHealthTone.HEALTHY -> requireContext().getColour(R.color.a_good)
-                PreferredHealthTone.UNHEALTHY -> requireContext().getColour(R.color.a_bad)
-                else -> requireContext().getColorAttr(android.R.attr.textColorSecondary)
-            })
+            val parent = parentFragment as? ConfigurationFragment
+            val reading = node?.let { preferredTestResults.numericLabel(it.id, it.status, it.ping) }.orEmpty()
+            // An effective automatic sample takes precedence over a stale stored failure.
+            val status = if (reading.isNotBlank()) 1 else node?.status ?: 0
+            val value = when (status) {
+                2 -> getString(R.string.a_failure)
+                3 -> getString(R.string.unavailable)
+                else -> reading
+            }
+            holder.visuals.bindReading(value, status, null, node?.let { parent?.probeFailures?.get(it.id) })
             val ownerId = owner?.id ?: 0L
             // A live member displays the test, but the preferred container owns the connection.
             val actions = nodeDiagnosticActions(
@@ -98,12 +100,9 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                 DataStore.selectedProxy,
                 DataStore.currentProfile,
             )
-            val parent = parentFragment as? ConfigurationFragment
             holder.visuals.bindActions(
                 visible = node != null && !selecting,
-                editable = node != null && !memberLocked(node.id),
-                shareable = true,
-                pending = node != null && preferredTestResults.isPending(node.id),
+                pending = node != null && (preferredTestResults.isPending(node.id) || parent?.hasLatencyTicket(node.id) == true),
                 diagnostics = actions,
                 rates = if (actions.speedVisible) parent?.speedDisplayFor(ownerId) else null,
             )
@@ -112,19 +111,11 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                 parent?.startSpeedTestForProfile(ownerId, streams)
             }
             holder.lightning.setOnClickListener {
-                holder.lightning.playGreenPulse()
                 node?.let { testSingleMember(it, nodeLatencyMode(longPress = false)) }
             }
             holder.lightning.setOnLongClickListener {
-                holder.lightning.playGreenPulse()
                 node?.let { testSingleMember(it, nodeLatencyMode(longPress = true)) }
                 true
-            }
-            listOf(R.id.edit, R.id.share, R.id.remove).forEach { id ->
-                holder.itemView.findViewById<View>(id).apply {
-                    contentDescription = when (id) { R.id.edit -> "编辑原节点（影响所有引用）"; R.id.share -> "分享原节点"; else -> "移除优选引用（保留原节点）" }
-                    setOnClickListener { node?.let { sourceAction(it, id) } }
-                }
             }
             holder.menu.setOnClickListener { anchor ->
                 node?.let { showDoubleColumnMenu(anchor, it) }
@@ -156,17 +147,27 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
         return selecting || nodeActionsLocked(DataStore.serviceState, DataStore.selectedProxy == id, active)
     }
 
+    fun locateActiveMember() {
+        val recycler = list ?: return
+        val manager = recycler.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return
+        val position = rows.indexOfFirst { it.first?.id in activeMemberIds }
+        val visible = manager.findFirstCompletelyVisibleItemPosition()..manager.findLastCompletelyVisibleItemPosition()
+        if (position >= 0 && position !in visible) recycler.scrollTo(position, true) else recycler.scrollTo(0)
+    }
+
     fun refreshDiagnosticCards() {
         if (cards.itemCount > 0) cards.notifyItemRangeChanged(0, cards.itemCount, Unit)
     }
 
     private fun testSingleMember(profile: ProxyEntity, mode: NodeLatencyMode) {
         val parent = parentFragment as? ConfigurationFragment ?: return
+        if (preferredTestResults.isPending(profile.id) || parent.hasLatencyTicket(profile.id)) return
         val ticket = preferredTestResults.begin(
             profile.id,
             if (mode == NodeLatencyMode.TCP) "TCPing" else "URLTest",
         )
-        refreshDiagnosticCards()
+        parent.probeFailures.remove(profile.id)
+        parent.refreshLatencyRow(profile.id)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val ping = withContext(Dispatchers.IO) { runNodeLatency(profile, mode) }
@@ -176,11 +177,14 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                // A failed attempt must not erase the last successful source measurement.
+            } catch (e: Exception) {
+                // Only this ticket may publish a failure, not a superseded or cancelled test.
+                if (preferredTestResults.finishPending(profile.id, ticket)) {
+                    parent.probeFailures[profile.id] = dashboardConnectionTestFailure(e)
+                }
             } finally {
                 preferredTestResults.finishPending(profile.id, ticket)
-                if (list != null) refreshDiagnosticCards()
+                parent.refreshLatencyRow(profile.id)
             }
         }
     }
@@ -216,12 +220,14 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             }
             list = RecyclerView(context).also {
                 applyLayoutManager(it)
-                val horizontalPadding = dp(12)
+                val horizontalPadding = resources.getDimensionPixelSize(R.dimen.lab_content_inset)
                 val topPadding = dp(4)
-                val bottomPadding = resources.getDimensionPixelSize(R.dimen.main_list_padding_bottom)
+                val bottomPadding = (activity as? MainActivity)?.homeInset
+                    ?: resources.getDimensionPixelSize(R.dimen.main_list_padding_bottom)
                 it.setPadding(horizontalPadding, topPadding, horizontalPadding, bottomPadding)
                 it.clipToPadding = false
                 it.clipChildren = false
+                it.addItemDecoration(CardGroups(context, ListKind.NODES))
                 it.adapter = cards
                 addView(it, LinearLayout.LayoutParams(-1, 0, 1f))
             }
@@ -322,11 +328,12 @@ class PreferredGroupFragment : Fragment(), ProfileManager.Listener, GroupManager
             anchor,
             listOf(
                 UpwardAction(R.id.action_speed_test, getString(R.string.profile_speedometer_description),
-                    R.drawable.ic_profile_speedometer_outline, active && actions.speedVisible),
-                UpwardAction(R.id.action_edit, getString(R.string.edit), R.drawable.ic_profile_edit_outline, editable),
-                UpwardAction(R.id.action_share, getString(R.string.share), R.drawable.ic_profile_share_outline),
-                UpwardAction(R.id.action_delete, getString(R.string.delete), R.drawable.ic_profile_delete_outline, editable),
+                    R.drawable.ic_profile_speedometer_outline, visible = isDoubleColumn() && active && actions.speedVisible),
+                UpwardAction(R.id.action_edit, getString(R.string.a_edit_source), R.drawable.ic_profile_edit_outline, editable),
+                UpwardAction(R.id.action_share, getString(R.string.a_share_source), R.drawable.ic_profile_share_outline),
+                UpwardAction(R.id.action_delete, getString(R.string.a_remove_reference), R.drawable.ic_profile_delete_outline, editable),
             ),
+            node.displayName(),
         ) { actionId ->
             when (actionId) {
                 R.id.action_speed_test -> (parentFragment as? ConfigurationFragment)

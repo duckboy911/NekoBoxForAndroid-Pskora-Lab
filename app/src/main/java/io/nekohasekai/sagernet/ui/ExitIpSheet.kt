@@ -62,6 +62,7 @@ internal class ExitIpSheet(
         sheet.sheetTitle.setText(R.string.a_purity)
         render(initial)
         ui.retry.setOnClickListener { retry() }
+        ui.exitDone.setOnClickListener { dismiss() }
     }
 
     fun dismissIfStale(): Boolean {

@@ -1,6 +1,9 @@
 <resources>
     <string name="a_node_options">节点菜单</string>
-    <string name="a_node_latency_test">延迟测试 · %1$s</string>
+    <string name="a_node_latency_test">%1$s 延迟测试，点按 URL，长按 TCP</string>
     <string name="a_node_latency_busy">延迟测试中 · %1$s</string>
     <string name="a_node_batch_busy">批量延迟测试中 · %1$s</string>
+    <string name="a_edit_source">编辑原节点（影响所有引用）</string>
+    <string name="a_share_source">分享原节点</string>
+    <string name="a_remove_reference">移除优选引用（保留原节点）</string>
 </resources>

@@ -1,4 +1,0 @@
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_activated="true" android:color="@color/a_orbit_wash" />
-    <item android:color="@color/a_orbit_glint" android:alpha="0.78" />
-</selector>

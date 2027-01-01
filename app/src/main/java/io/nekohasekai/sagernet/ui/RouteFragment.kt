@@ -1,14 +1,12 @@
 package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -39,12 +37,15 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         toolbar.inflateMenu(R.menu.add_route_menu)
         toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.a_more)
         toolbar.setOnMenuItemClickListener(this)
+        toolbar.pageTools(requireActivity() as MainActivity, view)
 
         ruleListView = view.findViewById(R.id.route_list)
         ruleListView.layoutManager = FixedLinearLayoutManager(ruleListView)
+        activity.clearDock(ruleListView)
         ruleAdapter = RuleAdapter()
         ProfileManager.addListener(ruleAdapter)
         ruleListView.adapter = ruleAdapter
+        ruleListView.addItemDecoration(CardGroups(requireContext(), ListKind.RULES))
         undoManager = UndoSnackbarManager(activity, ruleAdapter)
 
         ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.START) {
@@ -339,7 +340,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                 profileName.text = rule.displayName()
                 profileType.text = rule.mkSummary()
                 profileType.isVisible = profileType.text.isNotEmpty()
-                routeOutbound.text = "出口：${rule.displayOutbound()}  ›"
+                routeOutbound.text = "→ ${rule.displayOutbound()}"
                 routeOutbound.setOnClickListener {
                     startActivity(Intent(it.context, if (rule.canEditSimply()) SmartRouteActivity::class.java else RouteSettingsActivity::class.java).apply {
                         putExtra(RouteSettingsActivity.EXTRA_ROUTE_ID, rule.id)
@@ -347,15 +348,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
                     })
                 }
 
-                val colorRes = when (rule.outbound) {
-                    -2L -> R.color.a_bad
-                    -1L -> R.color.a_good
-                    0L -> R.color.a_accent
-                    else -> R.color.a_section_profile
-                }
-                val color = ContextCompat.getColor(itemView.context, colorRes)
-                routeOutbound.setTextColor(color)
-                routeOutbound.backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 24))
+                routeOutbound.setTextColor(ContextCompat.getColor(itemView.context, R.color.a_accent))
                 editButton.contentDescription = "${getString(R.string.edit)} · ${profileName.text}"
                 enableSwitch.contentDescription = profileName.text
                 deleteButton.contentDescription = "${getString(R.string.delete)} · ${profileName.text}"

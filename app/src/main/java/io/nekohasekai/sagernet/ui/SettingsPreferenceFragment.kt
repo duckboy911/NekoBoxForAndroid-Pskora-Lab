@@ -37,6 +37,7 @@ class SettingsPreferenceFragment : CardPreferenceFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         listView.layoutManager = FixedLinearLayoutManager(listView)
+        (activity as? MainActivity)?.clearDock(listView)
     }
 
     private val reloadListener = Preference.OnPreferenceChangeListener { pref, value ->

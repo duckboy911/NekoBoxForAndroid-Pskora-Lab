@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -57,8 +56,10 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         toolbar.title = "局域网共享"
+        toolbar.pageTools(requireActivity() as MainActivity, view)
         val controls = LayoutShareBinding.bind(view)
         binding = controls
+        (requireActivity() as MainActivity).clearDock(controls.shareScroll)
         controls.copyWifi.setOnClickListener { copyValue(wifiAddress) }
         controls.copyHotspot.setOnClickListener { copyValue(hotspotAddress) }
         controls.shareAuthRow.setOnClickListener { showAuthenticationDialog() }
@@ -227,7 +228,6 @@ class ShareFragment : ToolbarFragment(R.layout.layout_share) {
         val live = configured && DataStore.serviceState.connected && !applying
         val color = ContextCompat.getColor(context, if (live) R.color.a_good else R.color.a_muted)
         if (controls.shareStateIcon.imageTintList?.defaultColor != color) {
-            controls.shareRing.setCardBackgroundColor(ColorUtils.setAlphaComponent(color, 28))
             controls.shareStateIcon.imageTintList = ColorStateList.valueOf(color)
             controls.shareRunningState.setTextColor(if (live) color else ContextCompat.getColor(context, R.color.a_ink))
         }

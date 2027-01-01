@@ -49,6 +49,13 @@ class NodeListTest {
         assertFalse(nodeDragAllowed(GroupOrder.BY_DELAY, State.Stopped, selector = false, searching = false))
     }
 
+    @Test fun displayOnlyFlagDoesNotStripAFlagOnlyNameOrAnEmbeddedEmoji() {
+        assertEquals("香港 01", titleWithoutFlag("🇭🇰 | 香港 01"))
+        assertEquals("🇭🇰", titleWithoutFlag("🇭🇰"))
+        assertEquals("Tokyo 🇯🇵", titleWithoutFlag("Tokyo 🇯🇵"))
+        assertEquals("🇯🇵\uFE0F", leadingFlag("🇯🇵\uFE0F 東京"))
+    }
+
     @Test
     fun titleHidesOnlyTheDividerImmediatelyAfterALeadingFlag() {
         for (divider in listOf(" | ", "｜", " │", "┃ ", "丨", " || ")) {

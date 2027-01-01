@@ -40,7 +40,17 @@ menu = ET.parse(res/'menu/double_column_item_menu.xml')
 ids = {view_id(e) for e in layout.iter()} | {view_id(e) for e in menu.iter()}
 assert set(re.findall(r'R\.id\.(\w+)', f)) <= ids
 assert {'profile_source_group', 'a_node_delay', 'profile_speedometer'} <= ids
-assert 'a_node_flag' not in ids, 'keep the flag inline with the original node title'
+# C extracts only the display flag. The name and the diagnostic controls remain siblings.
+card = (root/'app/src/main/java/io/nekohasekai/sagernet/ui/NodeCard.kt').read_text(encoding='utf8')
+assert {'a_node_flag', 'a_node_mark', 'a_node_reading', 'profile_name'} <= ids
+assert 'profileName.contentDescription = title' in card and 'aNodeFlag.flag = flag' in card
+container = next(e for e in layout.iter() if view_id(e) == 'container')
+assert {'a_node_flag', 'profile_name', 'a_node_actions'} <= {view_id(e) for e in container}
+probe = next(e for e in layout.iter() if view_id(e) == 'a_node_delay')
+assert {'a_node_reading', 'a_node_pulse', 'a_node_progress'} <= {view_id(e) for e in probe}
+assert 'aNodeDelay.isEnabled = diagnostics.latencyEnabled && !pending' in card
+assert 'nodeLatencyTickets.putIfAbsent(profile.id, ticket)' in c
+assert 'nodeActionsLocked(' in c and 'nodeActionsLocked(' in f
 assert ids.isdisjoint({'profile_leaf', 'action_ip_quality'}), 'duplicate IP check'
 assert 'action_speed_test' in {view_id(e) for e in menu.iter()}, 'missing double-column speed test'
 for source, button in ((c, 'binding.doubleColumnMenu'), (f, 'holder.menu')):

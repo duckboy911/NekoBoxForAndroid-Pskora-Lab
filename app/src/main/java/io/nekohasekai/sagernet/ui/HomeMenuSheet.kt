@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.GridLayout
@@ -16,10 +17,7 @@ import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
-import androidx.core.view.isInvisible
 import androidx.core.widget.TextViewCompat
-import androidx.transition.AutoTransition
-import androidx.transition.TransitionManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import io.nekohasekai.sagernet.R
@@ -27,12 +25,15 @@ import io.nekohasekai.sagernet.databinding.LayoutHomeSheetBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColour
 
-internal fun homeMenuButton(toolbar: Toolbar, item: MenuItem, click: () -> Unit) =
+internal fun homeMenuButton(toolbar: Toolbar, item: MenuItem, click: (View) -> Unit) =
     AppCompatImageButton(toolbar.context, null, androidx.appcompat.R.attr.toolbarNavigationButtonStyle).apply {
-        layoutParams = Toolbar.LayoutParams(dp2px(44), dp2px(48))
+        layoutParams = Toolbar.LayoutParams(dp2px(46), dp2px(46))
+        setPadding(0, 0, 0, 0)
+        setBackgroundResource(R.drawable.a_row_press)
         setImageDrawable(item.icon)
+        setColorFilter(context.getColour(R.color.a_ink))
         contentDescription = item.title
-        setOnClickListener { click() }
+        setOnClickListener { click(it) }
     }
 
 internal open class HomeSheet(context: Context) : BottomSheetDialog(context) {
@@ -51,20 +52,46 @@ internal open class HomeSheet(context: Context) : BottomSheetDialog(context) {
     }
 }
 
-internal class HomeMenuSheet(private val toolbar: Toolbar, private val parent: MenuItem) :
-    HomeSheet(toolbar.context) {
-    private val back = onBackPressedDispatcher.addCallback(enabled = false) { render(parent) }
+internal fun Toolbar.showHomeActions(anchor: View, item: MenuItem, nested: (MenuItem) -> Unit): android.widget.PopupWindow {
+    val entries = requireNotNull(item.subMenu).children.filter { it.isVisible }.toList()
+    val actions = entries.map { entry ->
+        val icon = when (entry.itemId) {
+            R.id.action_new_preferred -> R.drawable.a_nav_layers
+            R.id.action_import_clipboard -> R.drawable.ic_group_action_copy_outline
+            R.id.action_import_file -> R.drawable.a_nav_file
+            R.id.action_update_subscription -> R.drawable.a_section_refresh
+            R.id.action_connection_url_test, R.id.action_connection_tcp_ping -> R.drawable.a_node_pulse
+            R.id.action_connection_test_delete_unavailable -> R.drawable.a_node_delete
+            else -> if (entry.hasSubMenu()) R.drawable.a_node_edit else 0
+        }
+        UpwardAction(entry.itemId, entry.title ?: "", icon, entry.isEnabled,
+            nested = entry.hasSubMenu(), checked = entry.isChecked)
+    }
+    return showUpwardActionMenu(anchor, actions, item.title ?: "") { id ->
+        val entry = entries.first { it.itemId == id }
+        if (entry.hasSubMenu()) nested(entry) else menu.performIdentifierAction(id, Menu.FLAG_PERFORM_NO_CLOSE)
+    }
+}
+
+/** Longer tasks (protocol picker and layout preferences) keep a separate scrollable sheet. */
+internal class HomeMenuSheet(
+    private val toolbar: Toolbar,
+    private val parent: MenuItem,
+    private val child: MenuItem,
+    private val reopen: () -> Unit,
+) : HomeSheet(toolbar.context) {
+    private fun backToMenu() {
+        dismiss()
+        toolbar.post { if (toolbar.isAttachedToWindow) reopen() }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sheet.sheetBack.setOnClickListener { render(parent) }
-        render(parent)
-    }
-
-    private fun render(item: MenuItem) {
-        val nested = item !== parent
-        val manual = nested && parent.itemId == R.id.action_add
-        val options = item.subMenu ?: return
+        onBackPressedDispatcher.addCallback { backToMenu() }
+        sheet.sheetBack.visibility = View.VISIBLE
+        sheet.sheetBack.setOnClickListener { backToMenu() }
+        val manual = parent.itemId == R.id.action_add
+        val options = child.subMenu ?: return
         val content = if (manual) {
             GridLayout(context).apply {
                 columnCount = 2
@@ -80,24 +107,16 @@ internal class HomeMenuSheet(private val toolbar: Toolbar, private val parent: M
         } else {
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                if (!nested) setBackgroundResource(R.drawable.a_card_bg)
                 for (option in options.children.filter { it.isVisible }) {
                     addView(row(option, false), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                        if (nested && option.isEnabled) bottomMargin = dp2px(4)
+                        if (option.isEnabled) bottomMargin = dp2px(4)
                     })
                 }
             }
         }
-        if (sheet.root.isLaidOut) {
-            TransitionManager.beginDelayedTransition(sheet.root, AutoTransition().setDuration(170))
-        }
-        back.isEnabled = nested
-        sheet.sheetBack.isInvisible = !nested
-        sheet.sheetTitle.text = item.title
-        sheet.sheetBody.removeAllViews()
+        sheet.sheetTitle.text = child.title
         sheet.sheetBody.addView(content)
-        sheet.sheetScroll.scrollTo(0, 0)
-        ViewCompat.setAccessibilityPaneTitle(sheet.root, item.title)
+        ViewCompat.setAccessibilityPaneTitle(sheet.root, child.title)
     }
 
     private fun row(option: MenuItem, manual: Boolean) = AppCompatTextView(context).apply {
@@ -134,12 +153,8 @@ internal class HomeMenuSheet(private val toolbar: Toolbar, private val parent: M
         }
         isFocusable = true
         setOnClickListener {
-            if (option.hasSubMenu()) {
-                render(option)
-            } else {
-                dismiss()
-                toolbar.menu.performIdentifierAction(option.itemId, Menu.FLAG_PERFORM_NO_CLOSE)
-            }
+            dismiss()
+            toolbar.menu.performIdentifierAction(option.itemId, Menu.FLAG_PERFORM_NO_CLOSE)
         }
     }
 }

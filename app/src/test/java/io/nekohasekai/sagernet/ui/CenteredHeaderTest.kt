@@ -20,10 +20,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [28], qualifiers = "w412dp-h900dp-mdpi")
-class CatIslandCardTest {
-    private fun inflate(): CatIslandCard {
+class CenteredHeaderTest {
+    private fun inflate(): CenteredHeader {
         val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_SagerNet_Blue)
-        return CatIslandCard(LayoutGroupListBinding.inflate(LayoutInflater.from(context)))
+        return CenteredHeader(LayoutGroupListBinding.inflate(LayoutInflater.from(context)))
     }
 
     @Test fun connectionAndIpButtonAreIndependentOfLatency() {
@@ -32,20 +32,20 @@ class CatIslandCardTest {
         val context = ui.root.context
         val health = DashboardHealth()
         card.renderConnection(State.Stopped, health)
-        assertFalse(ui.dashboardCat.isActivated || ui.dashboardCat.isClickable)
+        assertFalse(ui.dashboardConnectionButton.isActivated)
         assertTrue(ui.dashboardConnectionButton.isEnabled && ui.dashboardPurity.isEnabled)
         assertEquals(context.getString(R.string.a_connect), ui.dashboardConnectionButton.contentDescription)
 
         for (state in listOf(State.Connecting, State.Stopping)) {
             card.renderConnection(state, health)
             assertTrue(ui.dashboardBusy.isVisible)
-            assertFalse(ui.dashboardConnectionIcon.isVisible || ui.dashboardConnectionButton.isEnabled)
+            assertFalse(ui.dashboardConnectionButton.isEnabled)
             assertFalse(ui.dashboardPurity.isEnabled || ui.dashboardTestCard.isEnabled)
         }
         health.serviceChanged(7, true)
         val ticket = health.beginTest(7)!!
         card.renderConnection(State.Connected, health)
-        assertTrue(ui.dashboardCat.isActivated && ui.dashboardPurityFace.isActivated)
+        assertTrue(ui.dashboardConnectionButton.isActivated && ui.dashboardPurity.isActivated)
         assertEquals(context.getString(R.string.a_disconnect), ui.dashboardConnectionButton.contentDescription)
         assertTrue(ui.dashboardTesting.isVisible && ui.dashboardPurity.isEnabled)
         assertFalse(ui.dashboardTestCard.isEnabled || ui.dashboardSessionTraffic.isEnabled)
@@ -86,13 +86,19 @@ class CatIslandCardTest {
             panel.offsetDescendantRectToMyCoords(view, it)
         }
         val actions = listOf(ui.dashboardConnectionButton, ui.dashboardTestCard,
-            ui.dashboardSessionTraffic, ui.dashboardPurity).map(::bounds)
+            ui.dashboardSessionTraffic, ui.dashboardDownloadCell, ui.dashboardPurity).map(::bounds)
         for ((index, rect) in actions.withIndex()) {
             assertTrue("Small control: $rect", rect.width() >= 44 && rect.height() >= 44)
             assertTrue(Rect(0, 0, panel.width, panel.height).contains(rect))
             for (other in actions.drop(index + 1)) assertFalse(Rect.intersects(rect, other))
         }
-        assertFalse(Rect.intersects(bounds(ui.dashboardCat), bounds(ui.dashboardStatus)))
+        val power = bounds(ui.dashboardConnectionButton)
+        assertTrue(kotlin.math.abs(width / 2 - power.centerX()) <= 1)
+        assertTrue(bounds(ui.dashboardSessionTraffic).right <= power.left)
+        assertTrue(bounds(ui.dashboardDownloadCell).left >= power.right)
+        assertEquals(width, bounds(ui.dashboardPurity).width())
+        assertTrue(bounds(ui.dashboardMeter).bottom <= bounds(ui.dashboardPurity).top)
+        assertEquals(width / 2, bounds(ui.dashboardTestProfileName).centerX())
         return ui
     }
 
@@ -102,28 +108,26 @@ class CatIslandCardTest {
         fun size(bytes: Long) = Formatter.formatFileSize(context, bytes)
         assertEquals(context.getString(R.string.a_rate, size(61_000)), ui.dashboardUpload.text.toString())
         assertEquals(context.getString(R.string.a_rate, size(3_140_000)), ui.dashboardDownload.text.toString())
-        assertEquals(context.getString(R.string.a_total, size(34_100_000)), ui.dashboardSessionUpload.text.toString())
-        assertEquals(context.getString(R.string.a_total, size(646_700_000)), ui.dashboardSessionDownload.text.toString())
-        assertTrue(ui.dashboardSessionTraffic.bottom <= ui.dashboardPurity.top)
+        assertEquals(context.getString(R.string.a_sent, size(34_100_000)), ui.dashboardSessionUpload.text.toString())
+        assertEquals(context.getString(R.string.a_received, size(646_700_000)), ui.dashboardSessionDownload.text.toString())
+        assertEquals(ui.dashboardSessionTraffic.width, ui.dashboardDownloadCell.width)
     }
 
     @Config(qualifiers = "w280dp-h610dp-mdpi")
     @Test fun narrowPhoneKeepsTheIpButtonBelowBothRates() {
         val ui = measureCard(258)
-        assertTrue(ui.dashboardSessionTraffic.bottom <= ui.dashboardPurity.top)
+        assertEquals(ui.dashboardSessionTraffic.width, ui.dashboardDownloadCell.width)
     }
 
     @Config(qualifiers = "w740dp-h380dp-land-mdpi")
-    @Test fun compactLandscapePutsIpUnderTheProfileBesideBothRates() {
+    @Test fun compactLandscapeCanFoldTheEntireHeader() {
         val ui = measureCard(708)
-        assertTrue(ui.dashboardTestCard.bottom <= ui.dashboardPurity.top)
-        assertTrue(ui.dashboardPurity.right <= ui.dashboardSessionTraffic.left)
+        assertEquals(0, ui.dashboardConnectionCard.minimumHeight)
     }
 
     @Config(qualifiers = "w920dp-h420dp-land-night-mdpi")
-    @Test fun wideNightModeSeparatesTimeAndOrbitAndMovesIpToTheEnd() {
+    @Test fun wideNightModeKeepsPowerBetweenBothRates() {
         val ui = measureCard(888)
-        assertTrue(ui.dashboardSwitchArea.right <= ui.dashboardStatus.left)
-        assertTrue(ui.dashboardSessionTraffic.right <= ui.dashboardPurity.left)
+        assertEquals(ui.dashboardSessionTraffic.width, ui.dashboardDownloadCell.width)
     }
 }

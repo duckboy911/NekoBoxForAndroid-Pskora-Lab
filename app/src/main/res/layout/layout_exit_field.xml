@@ -2,7 +2,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:minHeight="42dp"
+    android:minHeight="48dp"
     android:paddingTop="6dp"
     android:paddingBottom="6dp"
     android:gravity="center_vertical">
@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="12dp"
         android:textColor="@color/a_muted"
-        android:textSize="13sp" />
+        android:textSize="15sp" />
     <TextView
         android:id="@+id/field_value"
         android:layout_width="0dp"
@@ -21,6 +21,5 @@
         android:layout_weight="1"
         android:gravity="end"
         android:textColor="@color/a_ink"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textSize="15sp" />
 </LinearLayout>

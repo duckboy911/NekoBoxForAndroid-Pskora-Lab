@@ -1,4 +1,0 @@
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_activated="true" android:color="@color/a_island_mint" />
-    <item android:color="@color/a_island_ice" />
-</selector>

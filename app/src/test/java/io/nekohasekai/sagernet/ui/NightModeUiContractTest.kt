@@ -27,24 +27,20 @@ class NightModeUiContractTest {
             .forEach { assertTrue("night color missing: $it", night.contains("name=\"$it\"")) }
     }
 
-    @Test fun catIslandAndNodeCardsHaveBothDayAndNightResources() {
+    @Test fun centeredHeaderAndNodeCardsHaveBothDayAndNightResources() {
         val profile = resource("layout/layout_profile.xml")
         assertTrue(profile.contains("app:cardBackgroundColor=\"@color/a_card\""))
         assertTrue(profile.contains("app:strokeColor=\"@color/a_line\""))
         val home = resource("layout/layout_group_list.xml")
-        assertTrue(home.contains("@drawable/a_cat_orbit"))
-        assertTrue(home.contains("@color/a_island_paper"))
-        assertFalse(home.contains("@drawable/a_mountain"))
-        val cat = resource("drawable/a_cat_orbit.xml")
-        for (part in listOf("a_cat_coat", "a_cat_trim", "a_orbit_primary", "a_orbit_secondary", "a_orbit_satellite")) {
-            assertTrue(cat.contains("@color/$part"))
-            assertTrue(resource("color/$part.xml").contains("android:state_activated=\"true\""))
-        }
+        assertTrue(home.contains("@drawable/a_card_bg"))
+        assertTrue(home.contains("@drawable/a_purity_chip"))
+        assertTrue(home.contains("widget.ServiceButton"))
+        assertFalse(home.contains("@drawable/a_cat_orbit"))
         for (mode in listOf("", "-night")) {
             val palette = resource("values$mode/a_palette.xml")
             for (key in listOf("a_surface", "a_card", "a_ink", "a_line", "a_glass", "a_good", "a_bad",
-                "a_island_mint", "a_island_ice", "a_island_paper", "a_island_action", "a_cat_on", "a_cat_off",
-                "a_cat_power_on", "a_cat_power_off", "a_orbit_ring", "a_orbit_wash")) {
+                "a_power_on", "a_power_off", "a_ip_text", "a_ice", "a_segment", "a_slider",
+                "a_flag_edge", "a_nav_overlay", "a_press")) {
                 assertTrue("$mode missing $key", palette.contains("name=\"$key\""))
             }
         }
@@ -56,9 +52,14 @@ class NightModeUiContractTest {
         assertTrue(profile.contains("android:clipToPadding=\"false\""))
         val activity = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
             .resolve("io/nekohasekai/sagernet/ui/MainActivity.kt").readText()
-        // Off Home, the holder reserves the measured navigation and VPN strip rather than padding each list twice.
-        assertTrue(activity.contains("stripInset = dp2px(16) + panelHeight + if (sideBySide) 0 else barHeight + gap"))
-        assertTrue(activity.contains("bottomMargin = if (showStrip) stripInset else 0"))
+        assertTrue(activity.contains("homeInset = tail + barHeight"))
+        assertTrue(activity.contains("stripInset = tail + panelHeight + if (sideBySide) 0 else barHeight + gap"))
+        assertTrue(activity.contains("if (selected == View.NO_ID) stripInset else 0"))
+        val src = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+            .resolve("io/nekohasekai/sagernet/ui")
+        for (page in listOf("RouteFragment", "SettingsPreferenceFragment", "ShareFragment")) {
+            assertTrue(src.resolve("$page.kt").readText().contains("clearDock("))
+        }
         for (path in listOf("layout/layout_route.xml", "layout/layout_group.xml")) {
             assertTrue(resource(path).contains("android:clipToPadding=\"false\""))
         }

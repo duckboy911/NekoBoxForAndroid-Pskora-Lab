@@ -1,9 +1,11 @@
 package io.nekohasekai.sagernet.ui
 
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Color
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -11,6 +13,7 @@ import com.google.android.material.color.MaterialColors
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.databinding.LayoutProfileBinding
+import io.nekohasekai.sagernet.ktx.alert
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColour
 
@@ -25,77 +28,108 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         ColorUtils.calculateContrast(primary, surface) < 4.5 -> ColorUtils.blendARGB(primary, ink, .45f)
         else -> primary
     }
-    private val tint = ColorUtils.blendARGB(surface, primary, if (ColorUtils.calculateLuminance(surface) < .5) .13f else .08f)
-    private val badge = GradientDrawable().apply { cornerRadius = dp2px(5).toFloat() }
+    private val widthDp = card.resources.configuration.screenWidthDp
+    private val normal = ResourcesCompat.getFont(card.context, R.font.inter_regular)
+    private val strong = ResourcesCompat.getFont(card.context, R.font.inter_semibold)
 
     init {
-        configureLayout()
-    }
-
-    private fun configureLayout(): Unit = with(binding) {
-        val widthDp = card.resources.configuration.screenWidthDp
-        profileType.background = badge
-        aNodePulse.setColorFilter(accent)
-        if (grid) {
-            profileDiagnostics.orientation = LinearLayout.VERTICAL
-            for (rate in listOf(profileUploadSpeed, profileDownloadSpeed)) {
-                rate.updateLayoutParams<LinearLayout.LayoutParams> {
-                    width = LinearLayout.LayoutParams.MATCH_PARENT
-                    weight = 0f
+        with(binding) {
+            // The chain editor uses the same XML without this presenter and keeps its edit button.
+            edit.isVisible = false
+            share.isVisible = false
+            remove.isVisible = false
+            aNodePulse.setColorFilter(accent)
+            aNodeMark.setColorFilter(accent)
+            profileSpeedometer.setColorFilter(accent)
+            profileName.textSize = when {
+                grid || widthDp < 350 -> 14f
+                widthDp < 390 -> 16f
+                else -> 17f
+            }
+            profileStatus.maxWidth = dp2px(if (grid || widthDp < 360) 56 else 88)
+            if (widthDp < 360 && !grid) {
+                aNodeFlag.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                    marginStart = dp2px(9)
+                    width = dp2px(23)
+                    height = dp2px(16)
+                }
+                profileType.textSize = 12f
+            }
+            if (grid) {
+                profileDiagnostics.orientation = LinearLayout.VERTICAL
+                for (rate in listOf(profileUploadSpeed, profileDownloadSpeed)) {
+                    rate.updateLayoutParams<LinearLayout.LayoutParams> {
+                        width = LinearLayout.LayoutParams.MATCH_PARENT
+                        weight = 0f
+                    }
+                }
+                aNodeActions.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                    bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+                    marginEnd = dp2px(1)
+                }
+                aNodeMark.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                    endToStart = ConstraintLayout.LayoutParams.UNSET
+                    endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                    topToTop = profileName.id
+                    bottomToBottom = profileName.id
+                    marginEnd = dp2px(9)
+                }
+                aNodeFlag.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                    topToTop = profileName.id
+                    bottomToBottom = profileName.id
+                    marginStart = dp2px(10)
+                    width = dp2px(22)
+                    height = dp2px(15)
                 }
             }
-            aNodeActions.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                bottomToBottom = ConstraintLayout.LayoutParams.UNSET
-                marginEnd = dp2px(1)
+            // Reserve the same box for the number, progress indicator and retry glyph.
+            // Size against the actual row (also handles split-screen and the two-column layout).
+            container.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
+                if (r - l != oldR - oldL) fitActions(r - l)
             }
-            profileName.textSize = 15f
-            profileName.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                endToStart = ConstraintLayout.LayoutParams.UNSET
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                topMargin = dp2px(46)
-                marginStart = dp2px(if (widthDp < 390) 11 else 14)
-                marginEnd = marginStart
-            }
-            aNodeMeta.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                width = 0
-                constrainedWidth = false
-            }
-        } else {
-            val buttonWidth = when {
-                widthDp >= 550 -> 44
-                widthDp >= 393 -> 36
-                widthDp >= 362 -> 33
-                else -> 31
-            }
-            for (button in listOf(edit, share, remove)) {
-                button.updateLayoutParams<LinearLayout.LayoutParams> { width = dp2px(buttonWidth) }
-            }
+            fitActions(dp2px(if (grid) (widthDp - 36) / 2 - 8 else widthDp - 36))
         }
-        if (widthDp < 393) {
-            profileName.textSize = if (widthDp < 357) 14f else 15f
-            profileType.textSize = if (widthDp < 370) 10f else 10.5f
-            profileStatus.textSize = if (widthDp < 380) 11f else 11.5f
-            profileStatus.maxWidth = dp2px(if (widthDp < 370) 58 else 72)
+    }
+
+    private fun fitActions(rowWidth: Int) = with(binding) {
+        val available = rowWidth - dp2px(2)
+        val icon = if (grid) ((available - dp2px(49)) / 2).coerceIn(dp2px(29), dp2px(44))
+            else dp2px(if (rowWidth < dp2px(330)) 38 else 44)
+        val reading = if (grid) (available - 2 * icon).coerceIn(dp2px(42), dp2px(74))
+            else dp2px(when {
+                rowWidth >= dp2px(370) -> 74
+                rowWidth >= dp2px(345) -> 68
+                rowWidth >= dp2px(320) -> 63
+                else -> 58
+            })
+        for (button in listOf(profileSpeedometer, aNodeDelay, doubleColumnMenu)) {
+            val target = if (button === aNodeDelay) reading else icon
+            if (button.layoutParams.width != target) button.updateLayoutParams { width = target }
         }
     }
 
     fun bindTitle(profile: ProxyEntity?, name: String) = with(binding) {
-        profileName.text = nodeDisplayTitle(name)
-        profileType.isVisible = profile != null
-        if (profile == null) return@with
-        profileType.text = profile.displayType()
-        val (text, fill) = when (profile.type) {
-            ProxyEntity.TYPE_TROJAN, ProxyEntity.TYPE_ANYTLS, ProxyEntity.TYPE_TUIC, ProxyEntity.TYPE_SNELL ->
-                R.color.a_node_teal to R.color.a_node_teal_fill
-            ProxyEntity.TYPE_SS, ProxyEntity.TYPE_WG, ProxyEntity.TYPE_SSH ->
-                R.color.a_node_indigo to R.color.a_node_indigo_fill
-            ProxyEntity.TYPE_VMESS -> if (profile.vmessBean?.isVLESS == true) {
-                R.color.a_node_azure to R.color.a_node_azure_fill
-            } else R.color.a_node_indigo to R.color.a_node_indigo_fill
-            else -> R.color.a_node_azure to R.color.a_node_azure_fill
+        val title = nodeDisplayTitle(name)
+        val flag = leadingFlag(title)
+        aNodeFlag.flag = flag
+        profileName.text = title.removePrefix(flag).trimStart()
+        profileName.contentDescription = title
+        val flagParams = aNodeFlag.layoutParams as ConstraintLayout.LayoutParams
+        val gap = dp2px(when {
+            grid -> 5
+            widthDp < 360 -> 7
+            else -> 11
+        })
+        val indent = flagParams.marginStart + if (flag.isEmpty()) 0 else flagParams.width + gap
+        profileName.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            marginStart = indent
+            if (grid) {
+                endToStart = aNodeMark.id
+                goneEndMargin = dp2px(10)
+            }
         }
-        profileType.setTextColor(card.context.getColour(text))
-        badge.setColor(card.context.getColour(fill))
+        profileType.isVisible = profile != null
+        profileType.text = profile?.displayType()
     }
 
     fun setOnSpeedTest(start: (streams: Int) -> Unit) = with(binding.profileSpeedometer) {
@@ -110,10 +144,34 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         }
     }
 
+    fun bindReading(value: String, status: Int, error: String?, attempt: DashboardConnectionTestResult?) {
+        val context = card.context
+        val unavailable = context.getString(R.string.unavailable)
+        val detail = when {
+            attempt is DashboardConnectionTestResult.Failure -> attempt.reason
+            attempt == null && status == 3 -> error ?: unavailable
+            else -> null
+        }
+        with(binding.profileStatus) {
+            text = when (attempt) {
+                DashboardConnectionTestResult.Timeout -> context.getString(R.string.connection_test_timeout_error)
+                is DashboardConnectionTestResult.Failure -> unavailable
+                else -> value
+            }
+            val failed = detail != null || status == 2 || attempt == DashboardConnectionTestResult.Timeout
+            setTextColor(context.getColour(if (failed) R.color.a_bad else R.color.a_muted))
+            isFocusable = detail != null
+            if (detail == null) {
+                setOnClickListener(null)
+                isClickable = false
+            } else {
+                setOnClickListener { if (it.isAttachedToWindow) context.alert(detail).show() }
+            }
+        }
+    }
+
     fun bindActions(
         visible: Boolean,
-        editable: Boolean,
-        shareable: Boolean,
         pending: Boolean,
         diagnostics: NodeDiagnosticActions,
         rates: Pair<String, String>? = null,
@@ -122,7 +180,7 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         profileSpeedometer.isVisible = showSpeed
         bindRates(if (showSpeed) rates else null)
         if (grid) {
-            val top = dp2px(if (visible) 46 else 11)
+            val top = dp2px(if (visible) 49 else 11)
             if ((profileName.layoutParams as ConstraintLayout.LayoutParams).topMargin != top) {
                 profileName.updateLayoutParams<ConstraintLayout.LayoutParams> { topMargin = top }
             }
@@ -130,18 +188,19 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
         aNodeActions.isVisible = visible
         aNodeDelay.isVisible = visible
         aNodeDelay.isEnabled = diagnostics.latencyEnabled && !pending
-        aNodePulse.isVisible = !pending
+        val hasError = profileStatus.isClickable
+        val value = profileStatus.text
+        val showReading = visible && !pending && !hasError && value.isNotBlank()
+        profileStatus.isVisible = !pending && (!visible || hasError) && value.isNotBlank()
+        aNodeReading.isVisible = showReading
+        aNodeReading.text = if (showReading) value else ""
+        aNodeReading.setTextColor(profileStatus.currentTextColor)
+        aNodePulse.isVisible = !pending && !showReading
         aNodeProgress.isVisible = visible && pending
         val label = if (pending) R.string.a_node_latency_busy else R.string.a_node_latency_test
-        aNodeDelay.contentDescription = card.context.getString(label, profileName.text)
-        edit.isVisible = visible && !grid
-        remove.isVisible = visible && !grid
-        share.isVisible = visible && !grid && shareable
-        doubleColumnMenu.isVisible = visible && grid
-        edit.isEnabled = editable
-        remove.isEnabled = editable
-        edit.alpha = if (editable) 1f else .35f
-        remove.alpha = edit.alpha
+        val action = card.context.getString(label, profileName.contentDescription)
+        aNodeDelay.contentDescription = if (showReading) "$action · $value" else action
+        doubleColumnMenu.isVisible = visible
     }
 
     private fun bindRates(rates: Pair<String, String>?) = with(binding) {
@@ -160,19 +219,19 @@ internal class NodeCard(private val binding: LayoutProfileBinding, private val g
 
     fun bindSelection(selected: Boolean, outlined: Boolean) {
         binding.profileName.setTextColor(if (selected) accent else ink)
+        binding.profileName.typeface = if (selected) strong else normal
+        binding.aNodeMark.isVisible = selected
         card.isSelected = selected
-        card.setCardBackgroundColor(when {
-            selected -> tint
-            outlined -> ColorUtils.blendARGB(card.context.getColour(R.color.a_surface), surface, .54f)
-            else -> surface
-        })
-        card.setStrokeColor(when {
-            selected && outlined -> primary
-            selected -> ColorUtils.setAlphaComponent(primary, 135)
-            outlined -> ColorUtils.setAlphaComponent(card.context.getColour(R.color.a_muted), 82)
-            else -> ColorUtils.setAlphaComponent(card.context.getColour(R.color.a_line), 14)
-        })
-        card.strokeWidth = dp2px(if (selected && outlined) 2 else 1)
-        card.cardElevation = if (!selected && !outlined) card.resources.displayMetrics.density * .5f else 0f
+        val grouped = !grid && !outlined
+        val margin = if (grouped) 0 else dp2px(4)
+        val params = card.layoutParams as? ViewGroup.MarginLayoutParams
+        if (params != null && params.topMargin != margin) {
+            params.setMargins(margin, margin, margin, margin)
+            card.layoutParams = params
+        }
+        card.setCardBackgroundColor(if (grouped) Color.TRANSPARENT else surface)
+        card.strokeWidth = if (outlined) dp2px(if (selected) 2 else 1) else 0
+        if (outlined) card.setStrokeColor(if (selected) primary else card.context.getColour(R.color.a_line))
+        card.cardElevation = 0f
     }
 }

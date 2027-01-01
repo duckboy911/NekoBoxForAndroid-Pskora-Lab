@@ -29,7 +29,7 @@ class DashboardHealthUiContractTest {
         val activity = source("MainActivity")
         val fragment = source("ConfigurationFragment")
         assertTrue(activity.contains("val tone = dashboardHealth.tone"))
-        val card = source("CatIslandCard")
+        val card = source("CenteredHeader")
         assertTrue(fragment.contains("card.renderConnection(state, main.dashboardHealth)"))
         assertTrue(card.contains("renderLatency(health.result, busy, online)"))
         assertTrue(card.contains("tone.label(state)"))

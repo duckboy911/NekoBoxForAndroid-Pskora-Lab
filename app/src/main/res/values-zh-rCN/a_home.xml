@@ -20,6 +20,9 @@
     <string name="a_test">测试</string>
     <string name="a_testing">测试中</string>
     <string name="a_total">累计 %1$s</string>
+    <string name="a_sent">已上传 %1$s</string>
+    <string name="a_received">已下载 %1$s</string>
+    <string name="a_drawer">打开侧栏</string>
     <string name="a_latency">延迟</string>
     <string name="a_upload">上传</string>
     <string name="a_download">下载</string>
@@ -29,6 +32,7 @@
     <string name="a_test_timeout">超时 · 点击重试  ›</string>
     <string name="a_test_failed">失败：%1$s · 点击重试  ›</string>
     <string name="a_failure">失败</string>
+    <string name="a_done">完成</string>
     <string name="a_close">关闭</string>
     <string name="a_back">返回</string>
     <string name="a_search_profiles">搜索全部节点</string>

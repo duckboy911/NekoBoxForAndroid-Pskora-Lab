@@ -10,6 +10,7 @@
     android:focusable="true"
     app:cardBackgroundColor="@color/a_card"
     app:cardCornerRadius="18dp"
+    app:rippleColor="@android:color/transparent"
     app:cardElevation="0dp"
     app:cardPreventCornerOverlap="false"
     app:strokeColor="@color/a_line"
@@ -17,6 +18,8 @@
 
     <LinearLayout
         android:id="@+id/content_lin"
+        android:duplicateParentState="true"
+        android:background="@drawable/a_row_press"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
@@ -25,14 +28,35 @@
             android:id="@+id/container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="68dp">
+            android:minHeight="71dp">
+
+            <io.nekohasekai.sagernet.widget.NodeFlag
+                android:id="@+id/a_node_flag"
+                android:layout_width="28dp"
+                android:layout_height="19dp"
+                android:layout_marginStart="15dp"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/a_node_mark"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                app:layout_constraintEnd_toStartOf="@id/a_node_actions"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:srcCompat="@drawable/ic_action_done" />
 
             <TextView
                 android:id="@+id/profile_name"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="11dp"
+                android:layout_marginStart="15dp"
+                android:layout_marginTop="13dp"
                 android:layout_marginEnd="4dp"
                 android:breakStrategy="simple"
                 android:ellipsize="end"
@@ -41,12 +65,12 @@
                 android:minHeight="21dp"
                 android:gravity="center_vertical"
                 android:textColor="@color/a_ink"
-                android:textSize="15.5sp"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toStartOf="@id/a_node_actions"
+                android:textSize="17sp"
+                android:includeFontPadding="false"
+                app:layout_constraintEnd_toStartOf="@id/a_node_mark"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_goneMarginEnd="14dp"
+                app:layout_goneMarginEnd="5dp"
                 tools:text="@string/profile_name" />
 
             <TextView
@@ -78,15 +102,14 @@
 
             <LinearLayout
                 android:id="@+id/a_node_meta"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:layout_marginBottom="11dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="13dp"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
                 android:minHeight="19dp"
                 android:orientation="horizontal"
-                app:layout_constrainedWidth="true"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="@id/profile_name"
                 app:layout_constraintHorizontal_bias="0"
@@ -95,7 +118,7 @@
                 app:layout_constraintVertical_bias="1">
 
                 <FrameLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1">
 
@@ -104,15 +127,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:minHeight="18dp"
-                        android:paddingStart="5dp"
-                        android:paddingEnd="5dp"
-                        android:textColor="@color/a_node_azure"
-                        android:textSize="11sp"
+                        android:textColor="@color/a_muted"
+                        android:textSize="13sp"
                         tools:text="VLESS" />
                 </FrameLayout>
 
@@ -123,13 +143,12 @@
                     android:layout_marginStart="6dp"
                     android:accessibilityLiveRegion="polite"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
                     android:gravity="center_vertical"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:maxWidth="86dp"
                     android:minHeight="18dp"
-                    android:textColor="@color/a_good"
+                    android:textColor="@color/a_muted"
                     android:textSize="12sp"
                     android:visibility="gone"
                     tools:text="36 ms"
@@ -139,8 +158,8 @@
             <LinearLayout
                 android:id="@+id/a_node_actions"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
                 android:orientation="horizontal"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -151,29 +170,40 @@
                     android:id="@+id/profile_speedometer"
                     style="@style/a_section_icon_button"
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:background="@drawable/bg_speed_test_press_feedback"
                     android:contentDescription="@string/profile_speedometer_description"
                     android:visibility="gone"
                     app:srcCompat="@drawable/ic_profile_speedometer_outline"
-                    app:tint="@color/a_node_teal"
+                    app:tint="@color/a_accent"
                     tools:visibility="visible" />
 
                 <FrameLayout
                     android:id="@+id/a_node_delay"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_width="74dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/a_row_press"
                     android:clickable="true"
                     android:focusable="true"
                     android:visibility="gone"
                     tools:visibility="visible">
 
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/a_node_reading"
+                        style="@style/AHomeText.State"
+                        android:layout_width="match_parent"
+                        android:gravity="end|center_vertical"
+                        android:importantForAccessibility="no"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="7dp"
+                        android:visibility="gone" />
+
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/a_node_pulse"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_gravity="center"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="10dp"
                         android:importantForAccessibility="no"
                         app:srcCompat="@drawable/a_node_pulse"
                         app:tint="@color/a_accent" />
@@ -183,7 +213,8 @@
                         style="?android:attr/progressBarStyleSmall"
                         android:layout_width="18dp"
                         android:layout_height="18dp"
-                        android:layout_gravity="center"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="10dp"
                         android:importantForAccessibility="no"
                         android:indeterminateTint="@color/a_accent"
                         android:visibility="gone" />
@@ -212,7 +243,8 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/double_column_menu"
                     style="@style/a_node_action"
-                    android:layout_width="38dp"
+                    android:layout_width="44dp"
+                    android:layout_height="48dp"
                     android:contentDescription="@string/a_node_options"
                     android:visibility="gone"
                     app:srcCompat="@drawable/a_node_more" />

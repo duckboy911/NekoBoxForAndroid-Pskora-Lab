@@ -16,7 +16,7 @@
         <item name="track">@drawable/a_pref_switch_track</item>
         <item name="thumbTint">@null</item>
         <item name="trackTint">@null</item>
-        <item name="switchMinWidth">44dp</item>
+        <item name="switchMinWidth">56dp</item>
         <item name="switchPadding">12dp</item>
         <item name="splitTrack">false</item>
         <item name="showText">false</item>
@@ -51,8 +51,8 @@
         <item name="android:layout_width">34dp</item>
         <item name="android:layout_height">34dp</item>
         <item name="android:layout_marginEnd">10dp</item>
-        <item name="android:padding">7dp</item>
-        <item name="android:background">@drawable/a_section_tile</item>
+        <item name="android:padding">5dp</item>
+        <item name="android:background">@null</item>
         <item name="android:importantForAccessibility">no</item>
         <item name="tint">?attr/colorPrimary</item>
     </style>
@@ -63,8 +63,8 @@
         <item name="android:layout_marginStart">6dp</item>
         <item name="android:layout_marginTop">19dp</item>
         <item name="android:layout_marginBottom">9dp</item>
-        <item name="android:textColor">@color/a_muted</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/a_ink</item>
+        <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
@@ -91,7 +91,7 @@
     <style name="a_section_title">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textColor">@color/a_ink</item>
     </style>
 
