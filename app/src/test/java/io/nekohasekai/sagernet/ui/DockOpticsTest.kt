@@ -17,7 +17,8 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [33])
+// Robolectric 4.14 uses Android 12 native SkSL through SDK 34. SDK 35 supports AGSL child.eval().
+@Config(application = Application::class, sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DockOpticsTest {
     // Exercise the actual AGSL with a known background. No device GPU or RenderThread timing claims.
