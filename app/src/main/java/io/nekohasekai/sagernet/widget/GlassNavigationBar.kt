@@ -5,8 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.os.Build
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
@@ -14,8 +12,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.PathInterpolator
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.annotation.ColorRes
@@ -33,10 +29,15 @@ import kotlin.math.abs
 class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     var onItemSelected: ((Int) -> Unit)? = null
     private val dp = resources.displayMetrics.density
-    private val resting = ContextCompat.getColor(context, R.color.a_nav_lens)
-    private val raised = ContextCompat.getColor(context, R.color.a_nav_lift)
-    private val rim = ContextCompat.getColor(context, R.color.a_rim)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    internal var backdrop: DockBackdrop? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            invalidate()
+        }
+    private var lightX = 0f
+    private var lightY = 0f
+    private var lastMoveTime = 0L
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private var selected = -1 // Page confirmed by MainActivity.
     private var pending = -1  // Latest completed click, waiting for the lens to arrive.
@@ -52,32 +53,45 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
     private var slideTo = 0f
     private val deliverClick = Runnable { dispatchSelection() }
     private val travel = ValueAnimator.ofFloat(0f, 1f).apply {
-        interpolator = PathInterpolator(.25f, .08f, .25f, 1f)
+        interpolator = GlassMotion.settle
         addUpdateListener {
             position = slideFrom + (slideTo - slideFrom) * it.animatedFraction
             invalidate()
         }
         doOnEnd {
             // Let the final frame draw before the fragment transaction inflates the next page.
-            if (preview < 0 && pending >= 0 && pending == slideTarget) post(deliverClick)
+            if (preview < 0 && pending >= 0 && pending == slideTarget) {
+                animateLift(0f)
+                post(deliverClick)
+            }
         }
     }
 
-    // Releasing the finger changes the lens depth, not the horizontal animation clock.
+    // The visual spring can finish after navigation; it never dispatches a click.
     private var lift = 0f
     private var liftFrom = 0f
     private var liftTo = 0f
-    private var stretch = 0f
-    private var stretchFrom = 0f
+    private var speed = 0f
+    private var speedFrom = 0f
     private val pressure = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 90L
-        interpolator = DecelerateInterpolator(1.5f)
+        interpolator = GlassMotion.rebound
         addUpdateListener {
             val t = it.animatedFraction
-            lift = liftFrom + (liftTo - liftFrom) * t
-            stretch = stretchFrom * (1f - t)
+            lift = (liftFrom + (liftTo - liftFrom) * t).coerceIn(0f, 1f)
+            speed = speedFrom * (1f - t)
             invalidate()
         }
+    }
+
+    private fun animateLift(target: Float) {
+        if (pressure.isStarted && liftTo == target) return
+        pressure.cancel()
+        if (lift == target && speed == 0f) return
+        liftFrom = lift
+        liftTo = target
+        speedFrom = speed
+        pressure.duration = if (target == 0f) 190L else 140L
+        pressure.start()
     }
 
     private val activeColor = run {
@@ -95,6 +109,8 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         tone
     }
 
+    private val lens = NavigationLens(context, activeColor)
+
     fun itemColors(state: Int, @ColorRes normal: Int) = ColorStateList(
         arrayOf(intArrayOf(state), intArrayOf()),
         intArrayOf(activeColor, ContextCompat.getColor(context, normal)),
@@ -102,7 +118,10 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     init {
         setWillNotDraw(false)
-        val colors = itemColors(android.R.attr.state_selected, R.color.a_nav_label)
+        val colors = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
+            intArrayOf(lens.accentColor, ContextCompat.getColor(context, R.color.a_nav_label)),
+        )
         val menu = PopupMenu(context, this).apply { inflate(R.menu.main_bottom_menu) }.menu
         for (i in 0 until menu.size()) {
             val item = menu.getItem(i)
@@ -146,6 +165,8 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         // Clear restored indicators before the window visibility event reaches the labels.
         if (visibility == View.VISIBLE) {
             for (i in 0 until childCount) getChildAt(i).hideTabScrollbars()
+        } else {
+            discardInteraction()
         }
         super.onWindowVisibilityChanged(visibility)
     }
@@ -163,6 +184,7 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         if (preview < 0 && pending < 0) return false
         pending = -1
         preview = -1
+        sliding = false
         removeCallbacks(deliverClick)
         parent?.requestDisallowInterceptTouchEvent(false)
         moveTo(selected, false)
@@ -197,14 +219,12 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     private fun moveTo(index: Int, pressed: Boolean) {
         highlight(index)
-        if (index < 0 || width == 0 || !isAttachedToWindow ||
-            (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())
-        ) {
+        if (index < 0 || width == 0 || !isAttachedToWindow || !GlassMotion.enabled) {
             stopTravel()
             pressure.cancel()
             position = if (index >= 0 && width > 0) center(index) else Float.NaN
             lift = 0f
-            stretch = 0f
+            speed = 0f
             invalidate()
             return
         }
@@ -223,14 +243,9 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                 travel.start()
             }
         }
-        val targetLift = if (pressed) 1f else 0f
-        if (pressure.isStarted && liftTo == targetLift) return
-        pressure.cancel()
-        if (lift == targetLift && stretch == 0f) return
-        liftFrom = lift
-        liftTo = targetLift
-        stretchFrom = stretch
-        pressure.start()
+        // A short tap may end before the first animation frame. Keep the lens raised until arrival.
+        if (pressed) animateLift(1f)
+        else if (pending < 0 || !travel.isStarted) animateLift(0f)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -258,21 +273,38 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (position.isNaN()) return
-        val room = minOf(position, width - position) - dp
-        val half = minOf(room, getChildAt(0).width * (1f + .05f * lift + stretch) / 2f)
-        if (half <= 0f) return
-        val inset = if (height <= 55 * dp) 3f else 5f
-        val top = dp * (inset - lift + stretch * 12f)
-        val radius = height / 2f
-        paint.style = Paint.Style.FILL
-        paint.color = ColorUtils.blendARGB(resting, raised, lift)
-        canvas.drawRoundRect(position - half, top, position + half, height - top, radius, radius, paint)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = .8f * dp
-        paint.color = rim
-        paint.alpha = (paint.alpha * (.35f + .65f * lift)).toInt()
-        canvas.drawRoundRect(position - half, top, position + half, height - top, radius, radius, paint)
+        lens.box.placeLens(width, height, getChildAt(0).width, dp, position, lift, speed)
+        lens.draw(canvas, backdrop, width, height, lift, lightX, lightY)
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        // At rest use normal TextView state colors. Isolate only the tabs crossed during motion.
+        val box = lens.box
+        if (box.isEmpty || (!travel.isStarted && !sliding && lift == 0f) ||
+            (!child.isSelected && (child.right <= box.left || child.left >= box.right))) {
+            return super.drawChild(canvas, child, drawingTime)
+        }
+        val layer = canvas.saveLayer(child.left.toFloat(), 0f, child.right.toFloat(), height.toFloat(), null)
+        val cx = (child.left + child.right) * .5f
+        val zoom = lens.iconScale(cx, lift)
+        if (zoom > 1f) {
+            // Split at the icon/text gap. Chinese glyphs never enter a scaling or refraction pass.
+            val tab = child as AppCompatTextView
+            val iconHeight = tab.compoundPaddingTop - tab.paddingTop - tab.compoundDrawablePadding
+            val split = child.paddingTop + iconHeight + tab.compoundDrawablePadding / 2
+            canvas.save()
+            canvas.clipRect(child.left, 0, child.right, split)
+            canvas.scale(zoom, zoom, cx, child.paddingTop + iconHeight / 2f)
+            super.drawChild(canvas, child, drawingTime)
+            canvas.restore()
+            canvas.save()
+            canvas.clipRect(child.left, split, child.right, height)
+        }
+        val more = super.drawChild(canvas, child, drawingTime)
+        if (zoom > 1f) canvas.restore()
+        lens.tintContent(canvas, child.isSelected)
+        canvas.restoreToCount(layer)
+        return more
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent) = true
@@ -280,20 +312,25 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val x = event.x
+        lightX = x
+        lightY = event.y
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(deliverClick)
                 parent.requestDisallowInterceptTouchEvent(true)
                 downX = x
+                lastMoveTime = event.eventTime
                 preview = nearest(x)
                 sliding = false
                 moveTo(preview, true)
             }
             MotionEvent.ACTION_MOVE -> if (preview >= 0) {
                 if (!sliding) {
-                    if (abs(x - downX) < touchSlop) return true
+                    if (abs(x - downX) < touchSlop) {
+                        invalidate()
+                        return true
+                    }
                     stopTravel()
-                    pressure.cancel()
                     // Start dragging at the actual lens position, even halfway through a tap.
                     downX += if (x > downX) touchSlop else -touchSlop
                     grab = downX - position
@@ -304,8 +341,19 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                 val first = center(0)
                 val last = center(childCount - 1)
                 val next = target.coerceIn(minOf(first, last), maxOf(first, last))
-                stretch = (abs(position - next) / width * .28f).coerceAtMost(.08f)
-                lift = 1f
+                // Normalize by time and cell width, not frame count. Decay even if the user pauses.
+                val elapsed = (event.eventTime - lastMoveTime).coerceAtLeast(1L)
+                lastMoveTime = event.eventTime
+                if (GlassMotion.enabled) {
+                    speed = (abs(position - next) / width * 100f / elapsed).coerceAtMost(1f)
+                    lift = 1f
+                    if (pressure.isStarted && liftTo == 1f) {
+                        // Rewind the deformation only; do not unregister/restart a timer on every MOVE.
+                        liftFrom = 1f
+                        speedFrom = speed
+                        pressure.currentPlayTime = 0L
+                    } else animateLift(1f)
+                }
                 position = next
                 val hovered = nearest(x)
                 if (hovered != preview) {
@@ -317,11 +365,14 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
                 if (preview < 0) return true
                 val target = if (sliding || abs(x - downX) >= touchSlop) nearest(x) else preview
-                preview = -1
-                parent.requestDisallowInterceptTouchEvent(false)
                 if (event.actionMasked == MotionEvent.ACTION_UP &&
                     x in -32 * dp..(width + 32 * dp) && event.y in -30 * dp..(height + 30 * dp)
-                ) getChildAt(target).performClick() else settle()
+                ) {
+                    preview = -1
+                    sliding = false
+                    parent.requestDisallowInterceptTouchEvent(false)
+                    getChildAt(target).performClick()
+                } else cancelPendingSelection()
             }
         }
         return true
@@ -333,14 +384,21 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         preview = -1
         sliding = false
         lift = 0f
-        stretch = 0f
+        speed = 0f
         highlight(destination)
     }
 
-    override fun onDetachedFromWindow() {
+    private fun discardInteraction() {
         pending = -1
         removeCallbacks(deliverClick)
+        if (preview >= 0) parent?.requestDisallowInterceptTouchEvent(false)
         resetMotion()
+        position = if (selected >= 0 && width > 0) center(selected) else Float.NaN
+        invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        discardInteraction()
         super.onDetachedFromWindow()
     }
 }

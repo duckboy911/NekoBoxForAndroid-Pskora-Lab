@@ -1,7 +1,10 @@
 <resources>
     <color name="a_nav_scrim">#82000000</color>
-    <color name="a_nav_lens">#1AFFFFFF</color>
-    <color name="a_nav_lift">#6B595960</color>
+    <color name="a_nav_lens">#A3102D4B</color>
+    <color name="a_nav_lift">#8605223A</color>
+    <color name="a_nav_glint">#14FFFFFF</color>
+    <color name="a_slider_light">#626269</color>
+    <color name="a_ip_light">#082646</color>
     <color name="a_nav_label">#F6F6F8</color>
     <color name="a_nav_fade_edge">#00000000</color>
 </resources>

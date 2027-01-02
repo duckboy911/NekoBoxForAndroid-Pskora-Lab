@@ -1,0 +1,9 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="120">
+    <item android:state_pressed="true">
+        <shape>
+            <gradient android:angle="315" android:startColor="@color/a_nav_glint" android:endColor="@color/a_press" />
+        </shape>
+    </item>
+    <item android:state_focused="true" android:drawable="@color/a_press" />
+    <item android:drawable="@android:color/transparent" />
+</selector>

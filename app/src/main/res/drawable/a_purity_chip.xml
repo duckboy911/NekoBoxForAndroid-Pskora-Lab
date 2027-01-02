@@ -1,5 +1,9 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true" android:drawable="@color/a_segment" />
+    <item android:state_activated="true" android:state_pressed="true">
+        <shape>
+            <gradient android:angle="270" android:startColor="@color/a_ip_light" android:endColor="@color/a_ice" />
+        </shape>
+    </item>
     <item android:state_activated="true" android:drawable="@color/a_ice" />
     <item android:drawable="@color/a_segment" />
 </selector>

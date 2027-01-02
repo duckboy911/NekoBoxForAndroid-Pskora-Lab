@@ -148,6 +148,37 @@ class GlassNavigationBarTest {
         assertTrue(pages.isEmpty())
     }
 
+    @Test fun losingTheWindowDiscardsBothAnInFlightTapAndADrag() {
+        for (drag in listOf(false, true)) {
+            if (drag) {
+                touch(MotionEvent.ACTION_DOWN, R.id.bottom_home)
+                touch(MotionEvent.ACTION_MOVE, R.id.bottom_settings)
+            } else tap(R.id.bottom_share)
+            frames(2)
+            bar.dispatchWindowVisibilityChanged(View.GONE)
+            bar.dispatchWindowVisibilityChanged(View.VISIBLE)
+            frames(18)
+            assertTrue(pages.isEmpty())
+            assertEquals(4, bar.childCount)
+            assertTrue(bar.findViewById<View>(R.id.bottom_home).isSelected)
+            assertFalse(bar.cancelPendingSelection())
+        }
+        tap(R.id.bottom_route)
+        frames(18)
+        assertEquals(listOf(R.id.bottom_route), pages)
+    }
+
+    @Test fun cancellingAnInterruptedTapDoesNotDispatchTheOldDestination() {
+        tap(R.id.bottom_settings)
+        frames(2)
+        touch(MotionEvent.ACTION_DOWN, R.id.bottom_share)
+        touch(MotionEvent.ACTION_MOVE, R.id.bottom_route)
+        touch(MotionEvent.ACTION_CANCEL, R.id.bottom_route)
+        frames(20)
+        assertTrue(pages.isEmpty())
+        assertTrue(bar.findViewById<View>(R.id.bottom_home).isSelected)
+    }
+
     @Test fun disabledAnimationsDoNotDelayNavigation() {
         ShadowUiAutomation.setAnimationScaleCompat(0f)
         tap(R.id.bottom_route)

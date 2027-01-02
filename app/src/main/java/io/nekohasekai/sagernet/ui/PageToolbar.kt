@@ -21,6 +21,7 @@ import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColour
+import io.nekohasekai.sagernet.widget.GlassSurface
 
 /** The search icon moves, but the Toolbar still owns the expanded SearchView and back action. */
 internal fun Toolbar.pageTools(activity: MainActivity, page: View, search: (() -> Unit)? = null): TextView {
@@ -64,7 +65,7 @@ internal fun Toolbar.pageTools(activity: MainActivity, page: View, search: (() -
 internal fun Toolbar.installToolCapsules(openDrawer: () -> Unit, search: (() -> Unit)?) {
     val size = resources.getDimensionPixelSize(R.dimen.a_page_tool_size)
     fun View.styleCapsule() {
-        setBackgroundResource(R.drawable.a_nav_capsule)
+        background = GlassSurface(context, 40f)
         elevation = dp2px(2).toFloat()
         clipToOutline = true
         setPadding(0)
@@ -72,7 +73,7 @@ internal fun Toolbar.installToolCapsules(openDrawer: () -> Unit, search: (() -> 
     val cluster = LinearLayout(context).apply { styleCapsule() }
     fun tool(icon: Int, label: Int, action: () -> Unit) {
         cluster.addView(AppCompatImageButton(context).apply {
-            setBackgroundResource(R.drawable.a_row_press)
+            setBackgroundResource(R.drawable.a_tool_press)
             setImageResource(icon)
             setPadding(0)
             contentDescription = context.getText(label)

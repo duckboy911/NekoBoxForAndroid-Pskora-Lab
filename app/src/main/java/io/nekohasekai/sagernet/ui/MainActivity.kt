@@ -70,6 +70,7 @@ import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.MessageStore
 import io.nekohasekai.sagernet.ktx.Logs
+import io.nekohasekai.sagernet.widget.GlassSurface
 import moe.matsuri.nb4a.utils.Util
 
 class MainActivity : ThemedActivity(),
@@ -187,6 +188,7 @@ class MainActivity : ThemedActivity(),
             marginEnd = side
         }
         if (sideBySide) binding.navigationCapsule.orientation = LinearLayout.HORIZONTAL
+        binding.vpnPanel.background = GlassSurface(this, 23f, strength = .65f)
         binding.vpnPanel.updateLayoutParams<LinearLayout.LayoutParams> {
             height = panelHeight
             bottomMargin = if (sideBySide) 0 else gap

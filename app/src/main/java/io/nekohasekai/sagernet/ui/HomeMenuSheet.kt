@@ -30,7 +30,7 @@ internal fun homeMenuButton(toolbar: Toolbar, item: MenuItem, click: (View) -> U
         val size = resources.getDimensionPixelSize(R.dimen.a_page_tool_size)
         layoutParams = Toolbar.LayoutParams(size, size)
         setPadding(0, 0, 0, 0)
-        setBackgroundResource(R.drawable.a_row_press)
+        setBackgroundResource(R.drawable.a_tool_press)
         setImageDrawable(item.icon)
         setColorFilter(context.getColour(R.color.a_ink))
         contentDescription = item.title
