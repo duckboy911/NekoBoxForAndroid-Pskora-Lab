@@ -21,6 +21,7 @@ import com.google.android.material.appbar.AppBarLayout
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.getColour
+import io.nekohasekai.sagernet.widget.GlassHeader
 import io.nekohasekai.sagernet.widget.GlassSurface
 
 /** The search icon moves, but the Toolbar still owns the expanded SearchView and back action. */
@@ -34,6 +35,8 @@ internal fun Toolbar.pageTools(activity: MainActivity, page: View, search: (() -
     val inset = resources.getDimensionPixelSize(R.dimen.lab_content_inset)
     updatePaddingRelative(start = inset, end = inset)
     installToolCapsules({ activity.binding.drawerLayout.openDrawer(GravityCompat.START) }, search)
+    val headerId = if (search == null) R.id.page_title_scroll else R.id.dashboard_scroll_header
+    page.findViewById<GlassHeader>(headerId)?.bindTools(this)
     val text = AppCompatTextView(context).apply {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END

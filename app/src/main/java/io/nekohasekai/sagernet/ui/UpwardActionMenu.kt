@@ -93,7 +93,7 @@ internal fun anchoredMenu(anchor: View, title: CharSequence, content: LinearLayo
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         addView(AppCompatImageButton(context).apply {
             contentDescription = context.getString(R.string.a_close)
-            setBackgroundResource(R.drawable.a_row_press)
+            setBackgroundResource(R.drawable.a_tool_press)
             setImageResource(R.drawable.a_close)
             setOnClickListener { window.dismiss() }
         }, dp2px(44), dp2px(44))

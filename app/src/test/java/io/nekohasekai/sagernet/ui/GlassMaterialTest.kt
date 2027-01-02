@@ -67,7 +67,7 @@ class GlassMaterialTest {
         lens.box.set(20f, 4f, 80f, 44f)
         val image = Bitmap.createBitmap(100, 48, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(image)
-        val unavailable = DockBackdrop { _, _, _ -> fail("Hardware read on software canvas") }
+        val unavailable = DockBackdrop { fail("Hardware read on software canvas") }
         lens.draw(canvas, unavailable, 100, 48, 1f, 42f, 15f)
         val background = image.getPixel(50, 16)
         val layer = canvas.saveLayer(0f, 0f, 100f, 48f, null)
@@ -77,6 +77,40 @@ class GlassMaterialTest {
         assertEquals(base.getColour(R.color.a_nav_label), image.getPixel(10, 24))
         assertEquals(lens.accentColor, image.getPixel(50, 24))
         assertEquals(background, image.getPixel(50, 16))
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun movingPastALabelPreservesItsAlphaMaskAndClearsTheOldAccent() {
+        val base = context
+        val normal = base.getColour(R.color.a_nav_label)
+        val lens = NavigationLens(base, base.getColour(R.color.a_accent))
+        assertNotEquals(normal, lens.accentColor)
+        val label = Bitmap.createBitmap(64, 32, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(label)
+
+        fun drawLabel(selected: Boolean) {
+            label.eraseColor(Color.TRANSPARENT)
+            // An opaque stroke and a partially covered edge, independent of the host font.
+            val ink = Paint().apply { color = if (selected) lens.accentColor else normal }
+            canvas.drawRect(0f, 15f, 64f, 16f, ink)
+            ink.alpha = 96
+            canvas.drawRect(0f, 16f, 64f, 17f, ink)
+            lens.tintContent(canvas, selected)
+            for (x in 0 until label.width) {
+                assertEquals(Color.TRANSPARENT, label.getPixel(x, 14))
+                assertEquals(255, Color.alpha(label.getPixel(x, 15)))
+                assertEquals(96, Color.alpha(label.getPixel(x, 16)))
+                assertEquals(Color.TRANSPARENT, label.getPixel(x, 17))
+            }
+        }
+
+        lens.box.set(32f, 0f, 96f, 32f)
+        drawLabel(selected = false)
+        assertEquals(normal, label.getPixel(12, 15))
+        assertEquals(lens.accentColor, label.getPixel(52, 15))
+        lens.box.offset(40f, 0f)
+        drawLabel(selected = true)
+        for (x in 0 until label.width) assertEquals(normal, label.getPixel(x, 15))
     }
 
     @Test fun lightOverlayRetainsReadableInk() = verifyContrast()

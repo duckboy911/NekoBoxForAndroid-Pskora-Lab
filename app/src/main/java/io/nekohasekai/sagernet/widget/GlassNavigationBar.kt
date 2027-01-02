@@ -5,6 +5,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.Drawable
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
@@ -25,6 +29,7 @@ import androidx.core.widget.TextViewCompat
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.getColorAttr
 import kotlin.math.abs
+import kotlin.math.exp
 
 class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     var onItemSelected: ((Int) -> Unit)? = null
@@ -47,51 +52,35 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
     private var grab = 0f
     private var sliding = false
 
-    private var position = Float.NaN
+    private val slide = LensSpring(Float.NaN)
+    private val feedback = LensFeedback { invalidate() }
     private var slideTarget = -1
-    private var slideFrom = 0f
-    private var slideTo = 0f
+    private var slideTime = 0L
+    private var lastDirection = -1
     private val deliverClick = Runnable { dispatchSelection() }
+    // Keep the original bounded navigation deadline. Only the pressure/shape springs outlive it.
     private val travel = ValueAnimator.ofFloat(0f, 1f).apply {
-        interpolator = GlassMotion.settle
-        addUpdateListener {
-            position = slideFrom + (slideTo - slideFrom) * it.animatedFraction
+        addUpdateListener { frame ->
+            if (slideTarget < 0) return@addUpdateListener
+            val time = frame.currentPlayTime.coerceAtMost(frame.duration)
+            val dt = (time - slideTime).coerceAtLeast(0L) * .001f
+            slideTime = time
+            slide.advance(dt, center(slideTarget), 8500f / frame.duration)
+            val bounded = clampCenter(slide.value)
+            if (bounded != slide.value) slide.set(bounded)
+            feedback.drive(slide.velocity, getChildAt(slideTarget).width)
             invalidate()
         }
         doOnEnd {
+            if (slideTarget < 0) return@doOnEnd // cancel() also invokes the end listener.
+            slide.set(center(slideTarget))
+            invalidate()
             // Let the final frame draw before the fragment transaction inflates the next page.
             if (preview < 0 && pending >= 0 && pending == slideTarget) {
-                animateLift(0f)
+                feedback.press(false)
                 post(deliverClick)
             }
         }
-    }
-
-    // The visual spring can finish after navigation; it never dispatches a click.
-    private var lift = 0f
-    private var liftFrom = 0f
-    private var liftTo = 0f
-    private var speed = 0f
-    private var speedFrom = 0f
-    private val pressure = ValueAnimator.ofFloat(0f, 1f).apply {
-        interpolator = GlassMotion.rebound
-        addUpdateListener {
-            val t = it.animatedFraction
-            lift = (liftFrom + (liftTo - liftFrom) * t).coerceIn(0f, 1f)
-            speed = speedFrom * (1f - t)
-            invalidate()
-        }
-    }
-
-    private fun animateLift(target: Float) {
-        if (pressure.isStarted && liftTo == target) return
-        pressure.cancel()
-        if (lift == target && speed == 0f) return
-        liftFrom = lift
-        liftTo = target
-        speedFrom = speed
-        pressure.duration = if (target == 0f) 190L else 140L
-        pressure.start()
     }
 
     private val activeColor = run {
@@ -110,6 +99,15 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
     }
 
     private val lens = NavigationLens(context, activeColor)
+    private val symbols = ArrayList<Drawable>(4)
+    private val accentInk = Paint().apply {
+        colorFilter = PorterDuffColorFilter(lens.accentColor, PorterDuff.Mode.SRC_IN)
+    }
+    private var composed = false
+    private val ink = TabInk { canvas ->
+        lens.underInk(canvas, feedback.lift, lightX, lightY)
+        for (i in 0 until childCount) drawSymbol(canvas, i)
+    }
 
     fun itemColors(state: Int, @ColorRes normal: Int) = ColorStateList(
         arrayOf(intArrayOf(state), intArrayOf()),
@@ -141,10 +139,12 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                 compoundDrawablePadding = (2 * dp).toInt()
                 setCompoundDrawablesRelativeWithIntrinsicBounds(null, item.icon, null, null)
                 TextViewCompat.setCompoundDrawableTintList(this, colors)
+                symbols.add(checkNotNull(compoundDrawables[1]))
                 setAccessibilityDelegate(object : View.AccessibilityDelegate() {
                     override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                         super.onInitializeAccessibilityNodeInfo(host, info)
                         info.className = Button::class.java.name
+                        info.isSelected = i == selected // A visual preview is not a page change.
                     }
                 })
                 setOnClickListener {
@@ -169,6 +169,11 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
             discardInteraction()
         }
         super.onWindowVisibilityChanged(visibility)
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (visibility != View.VISIBLE && isAttachedToWindow) discardInteraction()
     }
 
     fun select(id: Int) {
@@ -208,6 +213,12 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     private fun nearest(x: Float) = (0 until childCount).minBy { abs(center(it) - x) }
 
+    private fun clampCenter(x: Float): Float {
+        val first = center(0)
+        val last = center(childCount - 1)
+        return x.coerceIn(minOf(first, last), maxOf(first, last))
+    }
+
     private fun highlight(index: Int) {
         for (i in 0 until childCount) getChildAt(i).isSelected = i == index
     }
@@ -219,33 +230,35 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     private fun moveTo(index: Int, pressed: Boolean) {
         highlight(index)
-        if (index < 0 || width == 0 || !isAttachedToWindow || !GlassMotion.enabled) {
+        if (index < 0 || width == 0 || !isAttachedToWindow || !isShown ||
+            windowVisibility != View.VISIBLE || !GlassMotion.enabled) {
             stopTravel()
-            pressure.cancel()
-            position = if (index >= 0 && width > 0) center(index) else Float.NaN
-            lift = 0f
-            speed = 0f
+            feedback.reset()
+            slide.set(if (index >= 0 && width > 0) center(index) else Float.NaN)
             invalidate()
             return
         }
         if (!travel.isStarted || slideTarget != index) {
             stopTravel()
             val end = center(index)
-            val distance = abs(end - position)
-            if (position.isNaN() || distance < .5f) {
-                position = end
+            val distance = abs(end - slide.value)
+            if (slide.value.isNaN() || distance < .5f) {
+                slide.set(end)
                 invalidate()
             } else {
                 slideTarget = index
-                slideFrom = position
-                slideTo = end
+                slideTime = 0L
                 travel.duration = if (distance < getChildAt(index).width / 2f) 100L else 160L
+                // Preserve reversal momentum. Bound only a velocity that would pass the target.
+                val approach = (end - slide.value) * (8500f / travel.duration)
+                val v = if (approach < 0f) maxOf(approach, slide.velocity) else minOf(approach, slide.velocity)
+                slide.set(slide.value, v)
                 travel.start()
             }
         }
-        // A short tap may end before the first animation frame. Keep the lens raised until arrival.
-        if (pressed) animateLift(1f)
-        else if (pending < 0 || !travel.isStarted) animateLift(0f)
+        // A short tap may end before the first animation frame. Do not restart on UP.
+        if (pressed) feedback.press(true)
+        else if (pending < 0 || !travel.isStarted) feedback.press(false)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -258,40 +271,71 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                 tab.setPadding(0, padding, 0, padding)
             }
         }
-        if (w != oldw) {
-            resetMotion()
-            if (pending >= 0) post(deliverClick)
+        if (w != oldw || h != oldh) resetGeometry()
+    }
+
+    private fun resetGeometry() {
+        if (preview >= 0) {
+            discardInteraction()
+            return
         }
+        removeCallbacks(deliverClick)
+        resetMotion()
+        if (pending >= 0) post(deliverClick)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
+        if (lastDirection >= 0 && lastDirection != layoutDirection) resetGeometry()
+        lastDirection = layoutDirection
         if (preview < 0 && !travel.isStarted) {
-            position = if (destination >= 0) center(destination) else Float.NaN
+            slide.set(if (destination >= 0) center(destination) else Float.NaN)
         }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        lens.box.placeLens(width, height, getChildAt(0).width, dp, position, lift, speed)
-        lens.draw(canvas, backdrop, width, height, lift, lightX, lightY)
+        lens.box.placeLens(width, height, getChildAt(0).width, dp, slide.value, feedback.lift,
+            feedback.stretch, feedback.squash)
+        composed = lens.draw(canvas, backdrop, width, height, feedback.lift, lightX, lightY, ink)
+    }
+
+    /** Same drawable, state, integer centering and top padding as the real TextView. No view replay. */
+    private fun drawSymbol(canvas: Canvas, index: Int) {
+        val tab = getChildAt(index)
+        val icon = symbols[index]
+        val w = icon.bounds.width()
+        val h = icon.bounds.height()
+        val x = tab.left + (tab.width - w) / 2
+        val y = tab.top + tab.paddingTop
+        val cx = x + w * .5f
+        val zoom = lens.iconScale(cx, feedback.lift)
+        val reach = w * .5f * zoom
+        if (cx + reach <= lens.box.left || cx - reach >= lens.box.right) return
+        val saved = canvas.save()
+        canvas.translate(x.toFloat(), y.toFloat())
+        canvas.scale(zoom, zoom, w * .5f, h * .5f)
+        // A crossed, unselected icon still has the neutral state color. Tint its alpha only.
+        if (!tab.isSelected) canvas.saveLayer(0f, 0f, w.toFloat(), h.toFloat(), accentInk)
+        icon.draw(canvas)
+        canvas.restoreToCount(saved)
     }
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
         // At rest use normal TextView state colors. Isolate only the tabs crossed during motion.
         val box = lens.box
-        if (box.isEmpty || (!travel.isStarted && !sliding && lift == 0f) ||
+        if (box.isEmpty || (!travel.isStarted && !sliding && feedback.lift == 0f) ||
             (!child.isSelected && (child.right <= box.left || child.left >= box.right))) {
             return super.drawChild(canvas, child, drawingTime)
         }
         val layer = canvas.saveLayer(child.left.toFloat(), 0f, child.right.toFloat(), height.toFloat(), null)
         val cx = (child.left + child.right) * .5f
-        val zoom = lens.iconScale(cx, lift)
+        val zoom = if (composed) 1f else lens.iconScale(cx, feedback.lift)
+        val tab = child as AppCompatTextView
+        val split = tab.top + tab.compoundPaddingTop - tab.compoundDrawablePadding / 2
         if (zoom > 1f) {
-            // Split at the icon/text gap. Chinese glyphs never enter a scaling or refraction pass.
-            val tab = child as AppCompatTextView
+            // The software/blur-only fallback can enlarge the icon without scaling any text.
             val iconHeight = tab.compoundPaddingTop - tab.paddingTop - tab.compoundDrawablePadding
-            val split = child.paddingTop + iconHeight + tab.compoundDrawablePadding / 2
             canvas.save()
             canvas.clipRect(child.left, 0, child.right, split)
             canvas.scale(zoom, zoom, cx, child.paddingTop + iconHeight / 2f)
@@ -302,6 +346,7 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         }
         val more = super.drawChild(canvas, child, drawingTime)
         if (zoom > 1f) canvas.restore()
+        if (composed) lens.excludeIcon(canvas, split)
         lens.tintContent(canvas, child.isSelected)
         canvas.restoreToCount(layer)
         return more
@@ -317,6 +362,7 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(deliverClick)
+                pending = -1 // A new gesture supersedes even a completed, not-yet-delivered tap.
                 parent.requestDisallowInterceptTouchEvent(true)
                 downX = x
                 lastMoveTime = event.eventTime
@@ -333,28 +379,17 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                     stopTravel()
                     // Start dragging at the actual lens position, even halfway through a tap.
                     downX += if (x > downX) touchSlop else -touchSlop
-                    grab = downX - position
+                    grab = downX - slide.value
                     sliding = true
                 }
                 val width = getChildAt(0).width.coerceAtLeast(1).toFloat()
                 val target = x - grab * (1f - abs(x - downX) / width).coerceAtLeast(0f)
-                val first = center(0)
-                val last = center(childCount - 1)
-                val next = target.coerceIn(minOf(first, last), maxOf(first, last))
-                // Normalize by time and cell width, not frame count. Decay even if the user pauses.
+                val next = clampCenter(target)
                 val elapsed = (event.eventTime - lastMoveTime).coerceAtLeast(1L)
                 lastMoveTime = event.eventTime
-                if (GlassMotion.enabled) {
-                    speed = (abs(position - next) / width * 100f / elapsed).coerceAtMost(1f)
-                    lift = 1f
-                    if (pressure.isStarted && liftTo == 1f) {
-                        // Rewind the deformation only; do not unregister/restart a timer on every MOVE.
-                        liftFrom = 1f
-                        speedFrom = speed
-                        pressure.currentPlayTime = 0L
-                    } else animateLift(1f)
-                }
-                position = next
+                val velocity = ((next - slide.value) * 1000f / elapsed).coerceIn(-18f * width, 18f * width)
+                slide.set(next, velocity)
+                if (GlassMotion.enabled) feedback.drive(velocity, width.toInt()) else feedback.reset()
                 val hovered = nearest(x)
                 if (hovered != preview) {
                     preview = hovered
@@ -366,8 +401,12 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
                 if (preview < 0) return true
                 val target = if (sliding || abs(x - downX) >= touchSlop) nearest(x) else preview
                 if (event.actionMasked == MotionEvent.ACTION_UP &&
-                    x in -32 * dp..(width + 32 * dp) && event.y in -30 * dp..(height + 30 * dp)
+                    x >= 0f && x < width && event.y >= 0f && event.y < height
                 ) {
+                    if (sliding) {
+                        val pause = (event.eventTime - lastMoveTime).coerceAtLeast(0L)
+                        slide.set(slide.value, slide.velocity * exp(-.024f * pause))
+                    }
                     preview = -1
                     sliding = false
                     parent.requestDisallowInterceptTouchEvent(false)
@@ -380,11 +419,9 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     private fun resetMotion() {
         stopTravel()
-        pressure.cancel()
+        feedback.reset()
         preview = -1
         sliding = false
-        lift = 0f
-        speed = 0f
         highlight(destination)
     }
 
@@ -393,12 +430,18 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
         removeCallbacks(deliverClick)
         if (preview >= 0) parent?.requestDisallowInterceptTouchEvent(false)
         resetMotion()
-        position = if (selected >= 0 && width > 0) center(selected) else Float.NaN
+        slide.set(if (selected >= 0 && width > 0) center(selected) else Float.NaN)
         invalidate()
+    }
+
+    override fun onCancelPendingInputEvents() {
+        super.onCancelPendingInputEvents()
+        discardInteraction()
     }
 
     override fun onDetachedFromWindow() {
         discardInteraction()
+        backdrop = null
         super.onDetachedFromWindow()
     }
 }

@@ -188,7 +188,7 @@ class MainActivity : ThemedActivity(),
             marginEnd = side
         }
         if (sideBySide) binding.navigationCapsule.orientation = LinearLayout.HORIZONTAL
-        binding.vpnPanel.background = GlassSurface(this, 23f, strength = .65f)
+        binding.vpnPanel.background = GlassSurface(this, 23f, strength = .65f, veil = R.color.a_strip_veil)
         binding.vpnPanel.updateLayoutParams<LinearLayout.LayoutParams> {
             height = panelHeight
             bottomMargin = if (sideBySide) 0 else gap
@@ -210,7 +210,7 @@ class MainActivity : ThemedActivity(),
         val tail = dp2px(if (compact) 18 else 25)
         homeInset = tail + barHeight
         stripInset = tail + panelHeight + if (sideBySide) 0 else barHeight + gap
-        binding.fragmentHolder.bindDock(binding.navigationCapsule, binding.bottomNavigation)
+        binding.fragmentHolder.bindDock(binding.navigationCapsule, binding.bottomNavigation, binding.vpnPanel)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { _, insets ->
             val bars = insets.getInsets(

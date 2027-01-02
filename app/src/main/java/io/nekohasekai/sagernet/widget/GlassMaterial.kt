@@ -13,6 +13,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import androidx.annotation.ColorRes
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.getColour
 import kotlin.math.cos
@@ -61,11 +62,23 @@ internal class GlassEdge(context: Context) {
     }
 }
 
-/** Fixed surfaces never sample themselves (the toolbar is part of the page). */
-internal class GlassSurface(context: Context, radiusDp: Float, private val strength: Float = 1f) : GradientDrawable() {
+/** The same round outline and hit area are retained on both render paths. */
+internal class GlassSurface(
+    context: Context,
+    radiusDp: Float,
+    private val strength: Float = 1f,
+    @ColorRes veil: Int = R.color.a_tool_veil,
+) : GradientDrawable() {
     private val edge = GlassEdge(context)
     private val box = RectF()
-    private val surfaceRadius = radiusDp * context.resources.displayMetrics.density
+    private val film = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColour(veil) }
+    val surfaceRadius = radiusDp * context.resources.displayMetrics.density
+    var backdrop: SurfaceBackdrop? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            invalidateSelf()
+        }
 
     init {
         setColor(context.getColour(R.color.a_glass))
@@ -73,9 +86,17 @@ internal class GlassSurface(context: Context, radiusDp: Float, private val stren
     }
 
     override fun draw(canvas: Canvas) {
-        super.draw(canvas)
         box.set(bounds)
-        edge.draw(canvas, box, minOf(surfaceRadius, box.height() * .5f), strength)
+        val radius = minOf(surfaceRadius, box.width() * .5f, box.height() * .5f)
+        val sample = backdrop
+        if (sample == null || !canvas.isHardwareAccelerated) {
+            super.draw(canvas)
+        } else {
+            // Both hosts clip to this drawable's round outline. Text and actions draw later.
+            sample.draw(canvas)
+            canvas.drawRoundRect(box, radius, radius, film)
+        }
+        edge.draw(canvas, box, radius, strength)
     }
 }
 

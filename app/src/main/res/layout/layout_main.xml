@@ -160,7 +160,7 @@
                         android:ellipsize="end"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="2"
-                        android:textColor="@color/a_muted"
+                        android:textColor="@color/a_strip_metrics"
                         android:textSize="12sp" />
                 </LinearLayout>
 

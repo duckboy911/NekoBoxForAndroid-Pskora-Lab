@@ -1,9 +1,7 @@
 package io.nekohasekai.sagernet.widget
 
-import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RenderEffect
@@ -14,70 +12,103 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.view.doOnAttach
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.getColour
 
 /** The bar replays an existing crop; moving the lens must not invalidate the page. */
 internal fun interface DockBackdrop {
-    fun draw(canvas: Canvas, lens: RectF, lift: Float)
+    fun drawBase(canvas: Canvas)
+    fun drawPressed(canvas: Canvas, lens: RectF, lift: Float, ink: TabInk): Boolean = false
 }
 
 /** Only the page is a source. The dock and its moving selection are siblings, never sampled. */
 class GlassPageHost(context: Context, attrs: AttributeSet) : CoordinatorLayout(context, attrs) {
     private var glass: DockGlass? = null
     private var navigation: GlassNavigationBar? = null
+    private var strip: View? = null
     private val bounds = Rect()
+    private val origin = IntArray(2)
+    private val location = IntArray(2)
+    private val moved = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> invalidate() }
 
-    fun bindDock(dock: View, bar: GlassNavigationBar) {
-        if (Build.VERSION.SDK_INT < 31 ||
-            (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice) return
-        doOnAttach {
-            if (!isHardwareAccelerated) return@doOnAttach
-            navigation = bar
-            glass = DockGlass(resources.displayMetrics.density, context.getColour(R.color.a_surface), bar.childCount)
-            val listener = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val x = dock.left + bar.left - left
-                val y = dock.top + bar.top - top
-                bounds.set(x, y, x + bar.width, y + bar.height)
-                invalidate()
-            }
-            dock.addOnLayoutChangeListener(listener)
-            bar.addOnLayoutChangeListener(listener)
-        }
+    internal fun bindDock(dock: View, bar: GlassNavigationBar, panel: View) {
+        navigation = bar
+        strip = panel
+        dock.addOnLayoutChangeListener(moved)
+        bar.addOnLayoutChangeListener(moved)
+        panel.addOnLayoutChangeListener(moved)
+        if (isAttachedToWindow) connect()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        connect()
+    }
+
+    private fun connect() {
+        val panel = strip ?: return
+        val bar = navigation ?: return
+        if (Build.VERSION.SDK_INT < 31 || glass != null || !canSampleGlass()) return
+        glass = runCatching {
+            DockGlass(resources.displayMetrics.density, context.getColour(R.color.a_surface), bar.childCount, panel)
+        }.getOrNull()
     }
 
     override fun dispatchDraw(canvas: Canvas) {
         val effect = glass
-        if (Build.VERSION.SDK_INT < 31 || effect == null || !canvas.isHardwareAccelerated ||
-            bounds.isEmpty || bounds.bottom > height || childCount == 0) {
-            if (canvas.isHardwareAccelerated) navigation?.backdrop = null
+        val bar = navigation
+        if (Build.VERSION.SDK_INT < 31 || !canvas.isHardwareAccelerated || effect == null || bar == null) {
             super.dispatchDraw(canvas)
             return
         }
+        getLocationInWindow(origin)
+        bar.getLocationInWindow(location)
+        val x = location[0] - origin[0]
+        val y = location[1] - origin[1]
+        // Secondary screens can deliberately stop above the dock. Never sample old content.
+        if (childCount == 0 || !bar.isShown || x < 0 || y < 0 || x + bar.width > width ||
+            y + bar.height > height || bar.width == 0 || bar.height == 0) {
+            bar.backdrop = null
+            effect.release()
+            super.dispatchDraw(canvas)
+            return
+        }
+        bounds.set(x, y, x + bar.width, y + bar.height)
         val page = effect.begin(width, height)
         try {
             super.dispatchDraw(page)
         } finally {
             effect.end()
         }
-        effect.record(canvas, bounds)
-        navigation?.backdrop = effect
+        effect.record(canvas, bounds, origin)
+        bar.backdrop = effect
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) {
+            invalidate()
+        } else if (Build.VERSION.SDK_INT >= 31) {
+            navigation?.backdrop = null
+            glass?.release()
+        }
     }
 
     override fun onDetachedFromWindow() {
         navigation?.backdrop = null
         if (Build.VERSION.SDK_INT >= 31) glass?.release()
+        glass = null
         super.onDetachedFromWindow()
     }
 }
 
 @RequiresApi(31)
-private class DockGlass(dp: Float, private val surface: Int, private val tabs: Int) : DockBackdrop {
+private class DockGlass(dp: Float, private val surface: Int, private val tabs: Int, panel: View) : DockBackdrop {
+    private val strip = if (panel.background is GlassSurface) SurfaceCrop(panel, 6f) else null
+    private val lastCrop = Rect()
     private val page = RenderNode("Page")
     private val sample = RenderNode("Navigation backdrop")
-    private val clip = Path()
-    private val blur = RenderEffect.createBlurEffect(7f * dp, 7f * dp, Shader.TileMode.CLAMP)
+    private val blur = RenderEffect.createBlurEffect(8f * dp, 8f * dp, Shader.TileMode.CLAMP)
     private var optics = if (Build.VERSION.SDK_INT >= 33) runCatching { DockOptics(dp) }.getOrNull() else null
 
     fun begin(width: Int, height: Int): Canvas {
@@ -87,8 +118,11 @@ private class DockGlass(dp: Float, private val surface: Int, private val tabs: I
 
     fun end() = page.endRecording()
 
-    fun record(canvas: Canvas, rect: Rect) {
+    fun record(canvas: Canvas, rect: Rect, origin: IntArray) {
         canvas.drawRenderNode(page)
+        strip?.update(page, origin)
+        // The sample holds a reference to the page, not a frozen copy of its pixels.
+        if (rect == lastCrop && sample.hasDisplayList()) return
         val w = rect.width()
         val h = rect.height()
         // A strip appearing above the bar changes the crop origin, not the effect geometry.
@@ -111,22 +145,17 @@ private class DockGlass(dp: Float, private val surface: Int, private val tabs: I
         } finally {
             sample.endRecording()
         }
+        lastCrop.set(rect)
     }
 
-    override fun draw(canvas: Canvas, lens: RectF, lift: Float) {
-        canvas.drawRenderNode(sample)
-        if (Build.VERSION.SDK_INT < 33 || lift <= 0f || lens.isEmpty) return
-        val refraction = optics ?: return
-        val r = lens.height() * .5f
-        clip.rewind()
-        clip.addRoundRect(lens, r, r, Path.Direction.CW)
-        canvas.save()
-        canvas.clipPath(clip)
-        refraction.drawLens(canvas, sample, lens, lift)
-        canvas.restore()
-    }
+    override fun drawBase(canvas: Canvas) = canvas.drawRenderNode(sample)
+
+    override fun drawPressed(canvas: Canvas, lens: RectF, lift: Float, ink: TabInk): Boolean =
+        if (Build.VERSION.SDK_INT >= 33) optics?.drawPressed(canvas, sample, lens, lift, ink) ?: false else false
 
     fun release() {
+        strip?.clear()
+        lastCrop.setEmpty()
         if (Build.VERSION.SDK_INT >= 33) optics?.release()
         sample.discardDisplayList()
         page.discardDisplayList()

@@ -6,7 +6,7 @@
     android:orientation="horizontal" android:gravity="center_vertical"
     android:paddingStart="14dp" android:paddingEnd="14dp"
     android:paddingTop="8dp" android:paddingBottom="8dp"
-    android:background="@drawable/a_row_press"
+    android:background="@drawable/a_tool_press"
     android:clickable="true" android:focusable="true">
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/group_action_icon"

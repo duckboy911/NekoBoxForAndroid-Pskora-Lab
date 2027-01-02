@@ -1,9 +1,34 @@
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_activated="true" android:state_pressed="true">
-        <shape>
-            <gradient android:angle="270" android:startColor="@color/a_ip_light" android:endColor="@color/a_ice" />
-        </shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Keep status ink opaque. Only the fixed upper-left reflection fades on release. -->
+    <item>
+        <selector>
+            <item android:state_activated="true" android:drawable="@color/a_ice" />
+            <item android:drawable="@color/a_segment" />
+        </selector>
     </item>
-    <item android:state_activated="true" android:drawable="@color/a_ice" />
-    <item android:drawable="@color/a_segment" />
-</selector>
+    <item>
+        <selector android:exitFadeDuration="110">
+            <item android:state_enabled="true" android:state_pressed="true" android:state_activated="true">
+                <shape>
+                    <gradient android:type="radial" android:gradientRadius="104dp"
+                        android:centerX="0.38" android:centerY="0.0"
+                        android:startColor="@color/a_ip_light" android:endColor="@color/a_ice" />
+                </shape>
+            </item>
+            <item android:state_enabled="true" android:state_pressed="true">
+                <shape>
+                    <gradient android:type="radial" android:gradientRadius="104dp"
+                        android:centerX="0.38" android:centerY="0.0"
+                        android:startColor="@color/a_nav_glint" android:endColor="#00FFFFFF" />
+                </shape>
+            </item>
+            <item android:state_enabled="true" android:state_focused="true">
+                <shape>
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="1dp" android:color="@color/a_accent" />
+                </shape>
+            </item>
+            <item android:drawable="@android:color/transparent" />
+        </selector>
+    </item>
+</layer-list>

@@ -10,6 +10,9 @@
     <color name="a_primary_fill">#2B65CE</color>
     <color name="a_glass">#EBF9F9FC</color>
     <color name="a_panel">#F5F6F9</color>
+    <color name="a_tool_veil">#AAF9F9FC</color>
+    <color name="a_strip_veil">#C8F9F9FC</color>
+    <color name="a_strip_metrics">#454553</color>
     <color name="a_rim">#CBFFFFFF</color>
     <color name="a_power_on">#34C759</color>
     <color name="a_power_off">#E4E4EA</color>

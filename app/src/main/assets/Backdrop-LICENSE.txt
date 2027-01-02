@@ -1,10 +1,14 @@
 Backdrop 2.0.2 — Copyright 2025 Kyant
 https://github.com/Kyant0/AndroidLiquidGlass/tree/2.0.2
 
-The optical shader in DockOptics.kt adapts the refraction model from
+The optical shaders in DockOptics.kt and SurfaceCrop.kt adapt the refraction
+and directional lighting models from
 backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt.
-Modifications: capsule distance field, bounded displacement, local dispersion,
-saturation and Android View / RenderNode integration.
+The native navigation and switch implementations reference the catalog's
+LiquidBottomTabs, LiquidToggle and DampedDragAnimation interaction design.
+Modifications: bounded capsule and rounded-rectangle sampling, local seven-tap
+edge dispersion, combined saturation, independent icon and content replay,
+analytical track optics and Android View / RenderNode lifecycle integration.
 
                                  Apache License
                            Version 2.0, January 2004

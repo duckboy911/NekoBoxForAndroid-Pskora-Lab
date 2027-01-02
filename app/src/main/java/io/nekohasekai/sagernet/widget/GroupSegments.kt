@@ -30,6 +30,15 @@ class GroupSegments(context: Context, attrs: AttributeSet) : TabLayout(context, 
         val edge = (3 * dp).roundToInt()
         setPadding(edge, 0, edge, 0)
         isHorizontalFadingEdgeEnabled = true
+        // Keep the XML indicator as the editor/no-track fallback. Material owns its elastic
+        // bounds, RTL, pager progress and invalidation, and draws all tab labels above it.
+        if (!isInEditMode && background != null) setSelectedTabIndicator(GroupLensDrawable(this))
+    }
+
+    override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+        super.onScrollChanged(l, t, oldl, oldt)
+        // The rail is fixed to the viewport but the indicator belongs to the scrolling strip.
+        if (l != oldl) getChildAt(0)?.invalidate()
     }
 
     fun label(tab: Tab, name: String) {

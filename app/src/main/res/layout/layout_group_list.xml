@@ -13,7 +13,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <com.google.android.material.appbar.AppBarLayout
+        <io.nekohasekai.sagernet.widget.GlassHeader
             android:id="@+id/dashboard_scroll_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -238,7 +238,7 @@
                 app:tabSelectedTextColor="@color/a_ink"
                 app:tabTextColor="@color/a_muted"
                 app:tabTextAppearance="@style/LabCompactLabel" />
-        </com.google.android.material.appbar.AppBarLayout>
+        </io.nekohasekai.sagernet.widget.GlassHeader>
 
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/group_pager"

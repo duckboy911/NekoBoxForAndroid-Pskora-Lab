@@ -1,9 +1,16 @@
-<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="120">
-    <item android:state_pressed="true">
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="110">
+    <item android:state_enabled="true" android:state_pressed="true">
         <shape>
-            <gradient android:angle="315" android:startColor="@color/a_nav_glint" android:endColor="@color/a_press" />
+            <corners android:radius="23dp" />
+            <gradient android:angle="315" android:startColor="@color/a_nav_glint" android:endColor="@color/a_section_tint" />
         </shape>
     </item>
-    <item android:state_focused="true" android:drawable="@color/a_press" />
+    <item android:state_enabled="true" android:state_focused="true">
+        <shape>
+            <corners android:radius="23dp" />
+            <solid android:color="@color/a_nav_lift" />
+            <stroke android:width="1dp" android:color="@color/a_accent" />
+        </shape>
+    </item>
     <item android:drawable="@android:color/transparent" />
 </selector>
