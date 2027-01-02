@@ -230,8 +230,10 @@ class GlassNavigationBar(context: Context, attrs: AttributeSet? = null) : Linear
 
     private fun moveTo(index: Int, pressed: Boolean) {
         highlight(index)
-        if (index < 0 || width == 0 || !isAttachedToWindow || !isShown ||
-            windowVisibility != View.VISIBLE || !GlassMotion.enabled) {
+        // A visibility snapshot can lag input dispatch. Never turn a live gesture or
+        // pending click into an immediate page commit; visibility callbacks cancel it.
+        val hiddenSync = !pressed && pending < 0 && (!isShown || windowVisibility != View.VISIBLE)
+        if (index < 0 || width == 0 || !isAttachedToWindow || hiddenSync || !GlassMotion.enabled) {
             stopTravel()
             feedback.reset()
             slide.set(if (index >= 0 && width > 0) center(index) else Float.NaN)
